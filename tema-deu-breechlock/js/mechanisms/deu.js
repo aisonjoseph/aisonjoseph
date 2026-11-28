@@ -117,7 +117,7 @@ export default {
     { label: 'Explode', run: () => window.__sheet?.jumpTo(1, -1) },
     { label: 'Assembled', run: () => window.__sheet?.jumpTo(352, 0) },
   ],
-  view: { target: [-0.6, 0, 0], dir: [-0.6, 0.5, 1], radius: 5.0, radiusFigure: 4.9, radiusCompact: 5.9, minDist: 4, maxDist: 60,
+  view: { target: [-0.6, 0, 0], dir: [-0.6, 0.5, 1], radius: 5.0, radiusFigure: 4.9, radiusCompact: 7.6, minDist: 4, maxDist: 60,
     box: [[-5.45, -1.15, -0.95], [4.1, 1.05, 0.95]] },
   compactCallouts: [1, 2, 3, 5, 7, 8],
 
@@ -360,7 +360,7 @@ export default {
         { label: 'Lock ring', value: ({ phi }) => { const p = lockP(phi); return phi < 260 ? 'out' : p >= 0.999 ? { text: 'home', cls: 'on' } : `${(p * LOCK_TURNS).toFixed(1)} of ${LOCK_TURNS} turns`; } },
         { label: 'Seals', value: ({ phi }) => { const a = seal(phi, 300, 318), b = seal(phi, 322, 340);
           if (phi >= 340) return { text: 'both seated', cls: 'on' };
-          return phi >= 318 ? `tubesheet seated · cover ${b === 'loose' ? 'loose' : 'tightening'}` : phi >= 300 ? 'tubesheet tightening' : 'loose'; } },
+          return phi >= 318 ? (b === 'loose' ? '1 of 2 seated' : '1 of 2 · cover tightening') : phi >= 300 ? 'tubesheet tightening' : 'loose'; } },
       ],
     };
   },
