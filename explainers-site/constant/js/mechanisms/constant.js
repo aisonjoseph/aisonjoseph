@@ -19,8 +19,8 @@ import { HUES, smooth, clamp01 } from '../kit.js';
 const W = 20;                 // kN operating (hot) load at each support
 const RISER = 20000;          // mm
 const ALPHA = 12.5e-6;        // per °C, carbon steel (illustrative mean value)
-const T0 = 20;
-const tempOp = (x) => Math.round(100 + 350 * x);               // slider: 100..450 °C
+const T0 = 25;                                                  // ambient
+const tempOp = (x) => Math.round((150 + 300 * x) / 5) * 5;               // slider: 150..450 °C, starts at 400
 const growth = (T) => RISER * ALPHA * (T - T0);                 // mm
 // constant support geometry (scene units)
 const CS = { x: -4, y: 6.2, L: 3.0, r: 1.6, d: 2.0 };
@@ -57,7 +57,7 @@ export default {
     fig: 'Fig. 08',
     caption: 'Constant-load support (bell-crank) beside a variable spring · hot riser growth',
     title: 'How a <em>constant-load</em> support holds a moving pipe',
-    lede: 'A hot riser grows and lifts the line. The bell-crank support keeps pushing the same load whatever its position; the variable spring next to it does not. Load, riser length and geometry are illustrative.',
+    lede: 'Example: a 12 in hot-oil line from a crude heater to the column, heating from 25 °C to about 400 °C. Its 20 m riser grows and lifts the run. The constant support carries the same load cold and hot; the variable spring beside it does not. Figures are illustrative.',
     titleBlock: { title: 'Constant support', dwg: 'PS-CLS-008', scale: 'NTS' },
     alt: 'Interactive 3D constant-load spring support and variable spring hanger on a pipe with thermal growth',
     layout: 'sheet',
@@ -65,21 +65,21 @@ export default {
   cycle: 360,
   start: 2,
   phases: [
-    { name: 'Installed cold', nick: 'lock', list: 'Cold', short: 'COLD', key: 'Installed, hydrotest', color: C.cold,
-      text: 'Both supports arrive set to their cold position with travel stops locked in. The line is hydrotested like that: the extra water weight goes into the stops, so the springs are never overloaded.' },
-    { name: 'Release', nick: 'pins out', list: 'Release', short: 'RELEASE', key: 'Stops removed', color: C.rel,
-      text: 'After the hydrotest and before start-up the red travel stops come out. Now each support carries the pipe on its spring alone, and the indicator sits on the cold mark.' },
-    { name: 'Heat-up', nick: 'grow', list: 'Heat', short: 'HEAT-UP', key: 'Riser grows', color: C.heat,
-      text: 'As the line heats the 20 m riser grows and lifts the run. The bell-crank turns, its spring arm moving so the spring moment matches the load moment at every angle: the load barely changes. The variable spring relaxes as it rises, so it carries less and less.' },
-    { name: 'Cool-down', nick: 'settle', list: 'Cool', short: 'COOL', key: 'Back to cold', color: C.cool,
-      text: 'On shutdown the riser shrinks and both supports go back down. A constant support suits big travels like this; a variable spring is only allowed where its load changes by no more than 25 %.' },
+    { name: 'Installed, locked', nick: 'lock', list: 'Locked', short: 'LOCKED', key: 'Installed, hydrotest', color: C.cold,
+      text: 'Both supports come preset to their cold position with red travel stops locked in. The line is hydrotested like that: the extra water weight goes into the stops, so the springs are never overloaded.' },
+    { name: 'Unlock', nick: 'pins out', list: 'Unlock', short: 'UNLOCK', key: 'Stops removed', color: C.rel,
+      text: 'After hydrotest and before start-up the travel stops are pulled out, never forced. Now each support holds the pipe on its spring at its cold load, and its indicator sits on the cold (C) mark.' },
+    { name: 'Heat-up', nick: 'grow', list: 'Heat', short: 'HEAT-UP', key: 'Line heats, riser grows', color: C.heat,
+      text: 'The line heats from ambient to 400 °C and the riser grows about 94 mm, lifting the run. The constant support turns its bell-crank and keeps the load the same from cold to hot. The variable spring relaxes as it rises, falling from its cold load to its hot load.' },
+    { name: 'Where each is used', nick: 'choose', list: 'Choose', short: 'COOL-DOWN', key: 'Cool-down', color: C.cool,
+      text: 'A variable spring suits small movements, as long as its load changes by no more than 25 % between cold and hot (MSS SP-58). Beyond that, for large travels, or next to load-sensitive nozzles on turbines, compressors and pumps, use a constant support, which holds its load within about 6 %.' },
   ],
   bounds: () => PH,
   instances: { count: 1, label: 'Support', short: 'Support', offset: [0] },
   driver: {
     inputLabel: 'Operating temperature',
     inputHint: 'Sets how far the riser grows (alpha × ΔT × 20 m).',
-    input: 0.5,
+    input: 0.834,
     target: () => 10,
     inputFormat: (x) => `${tempOp(x)} °C`,
     inertia: 3,
@@ -87,8 +87,8 @@ export default {
   },
   speeds: [4, 2, 1],
   speed: 1,
-  gauge: { max: 140, minor: 5, major: 20, label: 'TRAVEL · mm', unit: 'mm', value: (s) => loads(s.phi[0], s.input).d, readout: (v) => Math.round(v) },
-  plot: { label: 'Variable spring load through the cycle (kN)', x: (phi) => phi / 360, y: (phi, s) => loads(phi, s.input).vs, yUnit: 'kN', xTicks: ['cold', 'cycle', 'cold'], yMin: 30 },
+  gauge: { max: 450, red: 400, minor: 10, major: 50, label: 'LINE TEMP · °C', unit: '°C', value: (s) => loads(s.phi[0], s.input).T, readout: (v) => Math.round(v) },
+  plot: { label: 'Variable spring load, cold to hot and back (kN)', x: (phi) => phi / 360, y: (phi, s) => loads(phi, s.input).vs, yUnit: 'kN', xTicks: ['cold', 'cycle', 'cold'], yMin: 30 },
   chart: { label: 'Cycle', note: 'Drag to scrub. Move the temperature slider to see when a variable spring stops being acceptable.', markers: [{ at: 20, kind: 'tick' }, { at: 50, kind: 'tick' }, { at: 220, kind: 'tick' }] },
   layers: [{ key: 'glass', label: 'See-through', on: true }],
   view: { target: [0.2, 1.6, 0], dir: [0.35, 0.28, 1], radius: 10.5, radiusFigure: 10, radiusCompact: 12, minDist: 6, maxDist: 80,
@@ -148,6 +148,29 @@ export default {
     const vptr = markLine(0.5, 0.0); vptr.rotation.z = -Math.PI / 2; vs.add(vptr);
     const stopVS = part(cylZ(0.09, -1.2, 1.2), toon(HUES.red), { edges: false }); vs.add(stopVS);
 
+    // ---------- load scales and labels ----------
+    function label(text, color = '#161b26', w = 300) {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = 64;
+      const x = cv.getContext('2d'); x.font = '600 30px Geist Mono, monospace'; x.textBaseline = 'middle';
+      x.fillStyle = 'rgba(248,249,251,.92)'; x.fillRect(0, 6, Math.min(w, x.measureText(text).width + 16), 52);
+      x.fillStyle = color; x.fillText(text, 8, 33);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+      sp.scale.set(w / 64 * 0.62, 0.62, 1); sp.center.set(0, 0.5); sp.renderOrder = 7;
+      sp.userData.set = (txt) => { x.clearRect(0, 0, w, 64); x.fillStyle = 'rgba(248,249,251,.92)'; x.fillRect(0, 6, Math.min(w, x.measureText(txt).width + 16), 52); x.fillStyle = color; x.fillText(txt, 8, 33); t.needsUpdate = true; };
+      return sp;
+    }
+    // variable spring load scale on the can: pointer, cold (C) and hot (H) load marks
+    const vScale = part(box(0.06, CAN1 - CAN0 - 0.2, 0.5, VX + 1.02, (CAN0 + CAN1) / 2, 0.45), M.ceramic, { edges: 20 }); vs.add(vScale);
+    const vC = part(box(0.08, 0.05, 0.55, VX + 1.06, 0, 0.45), toon(HUES.blue), { edges: false }), vH = part(box(0.08, 0.05, 0.55, VX + 1.06, 0, 0.45), toon(HUES.red), { edges: false });
+    vs.add(vC, vH);
+    const vCl = label('C', HUES.blue, 240), vHl = label('H', HUES.red, 240);
+    vCl.center.set(1, 0.5); vHl.center.set(1, 0.5);
+    root.add(vCl, vHl);
+    // constant support: C and H on the travel scale, and the set-load nameplate
+    const cCl = label('C · cold', HUES.blue, 260), cHl = label('H · hot', HUES.red, 260), cPlate = label('SET LOAD 20.0 kN', '#161b26', 380);
+    cPlate.position.set(CS.x - 0.4, CS.y - 1.35, 0.7); root.add(cCl, cHl, cPlate);
+
     // ---------- pose ----------
     const cold = new THREE.Color('#c3ccd8'), hotC = new THREE.Color('#e5482f');
     const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
@@ -166,14 +189,22 @@ export default {
       loadRod.position.set(Lx, RP + 0.1 + dy, 0); loadRod.scale.y = Ly - (RP + 0.1 + dy);
       const yC = CS.y + CS.L * Math.sin(Math.asin(-dTot / 2 / CS.L)), yH = CS.y + CS.L * Math.sin(Math.asin(dTot / 2 / CS.L));
       markC.position.y = yC; markH.position.y = yH;
-      stopCS.visible = stopsIn(phi) || (phi < 80); stopCS.position.set(CS.x + CS.L - 0.2, yC, (phi >= 60 ? smooth(60, 80, phi) : 0) * 2.2);
+      cCl.position.set(CS.x + CS.L + 0.9, yC - 0.35, 0.4); cHl.position.set(CS.x + CS.L + 0.9, yH + 0.35, 0.4);
+      const vsCold = W + K_VS * L.dTot;
+      cPlate.visible = phi >= 60;
+      stopCS.visible = phi < 86; stopCS.position.set(CS.x + CS.L - 0.2, yC - smooth(78, 86, phi) * 3, (phi >= 60 ? smooth(60, 78, phi) : 0) * 2.2);
       // variable spring: piston follows the pipe, spring between can bottom and piston
       const pY = CAN0 + 1.1 + dy;
       piston.position.set(VX, pY, 0);
       vspring.position.set(VX, CAN0 + 0.1, 0); vspring.scale.set(1, pY - (CAN0 + 0.1), 1); vspring.quaternion.identity();
       vrod.position.set(VX, RP + 0.1 + dy, 0); vrod.scale.y = pY - (RP + 0.1 + dy);
       vptr.position.set(VX + 1.0, pY + 0.06, 0.5);
-      stopVS.visible = phi < 80; stopVS.position.set(VX, pY + 0.4, (phi >= 60 ? smooth(60, 80, phi) : 0) * 2.4);
+      stopVS.visible = phi < 86; stopVS.position.set(VX, pY + 0.4 - smooth(78, 86, phi) * 3, (phi >= 60 ? smooth(60, 78, phi) : 0) * 2.4);
+      const yCold = CAN0 + 1.1, yHot = CAN0 + 1.1 + dTot;
+      vC.position.y = yCold; vH.position.y = yHot;
+      vCl.position.set(VX - 1.1, yCold - 0.3, 0.6); vHl.position.set(VX - 1.1, yHot + 0.3, 0.6);
+      if (vCl.userData.last !== vsCold.toFixed(1)) { vCl.userData.set(`C ${vsCold.toFixed(1)} kN`); vHl.userData.set(`H ${W.toFixed(1)} kN`); vCl.userData.last = vsCold.toFixed(1); }
+
     }
     const tmp = new THREE.Vector3();
     const hide = (v) => { camera.getWorldDirection(tmp); return v.copy(camera.position).addScaledVector(tmp, -1); };
@@ -185,20 +216,20 @@ export default {
         { n: 1, name: 'Constant-load support', at: during(0, 360, (v) => v.set(CS.x - 0.4, CS.y + 1.9, 0.65)) },
         { n: 2, name: 'Bell-crank lever + pivot', at: during(0, 360, (v) => lever.localToWorld(v.set(0.9, 0.15, 0.18))) },
         { n: 3, name: 'Spring (moment matched)', at: during(0, 360, (v) => spring.localToWorld(v.set(0.32, 0.5, 0))) },
-        { n: 4, name: 'Travel indicator, C and H marks', at: during(0, 360, (v) => v.set(CS.x + CS.L + 0.6, CS.y + 0.6, 0.65)) },
-        { n: 5, name: 'Travel stop (red)', at: during(0, 75, (v) => stopCS.localToWorld(v.set(0, 0, 0.9))) },
+        { n: 4, name: 'Travel scale, cold (C) / hot (H)', at: during(0, 360, (v) => v.set(CS.x + CS.L + 0.6, CS.y + 0.6, 0.65)) },
+        { n: 5, name: 'Travel stop: pull out to unlock', at: during(0, 80, (v) => stopCS.localToWorld(v.set(0, 0, 0.9))) },
         { n: 6, name: 'Load rod + pipe clamp', at: during(0, 360, (v) => loadRod.localToWorld(v.set(0.1, 0.5, 0))) },
-        { n: 7, name: 'Variable spring hanger', at: during(0, 360, (v) => v.set(VX + 0.95, CAN1 - 0.4, 0.3)) },
+        { n: 7, name: 'Variable spring + load scale', at: during(0, 360, (v) => v.set(VX + 0.95, CAN1 - 0.4, 0.3)) },
         { n: 8, name: 'Variable spring', at: during(0, 360, (v) => vspring.localToWorld(v.set(0.75, 0.5, 0))) },
         { n: 9, name: 'Hot pipe run', at: during(0, 360, (v) => pipe.localToWorld(v.set(6.5, RP * 0.7, RP * 0.7))) },
         { n: 10, name: 'Riser, 20 m (shown short)', at: during(0, 360, (v) => v.set(-9.4 + RP * 0.7, -6.8, RP * 0.7)) },
         { n: 11, name: 'Anchor', at: during(0, 360, (v) => v.set(-7.0, -9.0, 2.0)) },
       ],
       readouts: [
-        { label: 'Pipe', value: ({ phi, s }) => { const L = loads(phi, s.input); return `${Math.round(L.T)} °C · up ${Math.round(L.d)} of ${Math.round(L.dTot)} mm`; } },
-        { label: 'Constant', value: ({ phi, s }) => { const L = loads(phi, s.input); return { text: `${L.cs.toFixed(1)} kN (${L.csDev >= 0 ? '+' : ''}${(L.csDev * 100).toFixed(1)} %)`, cls: Math.abs(L.csDev) <= 0.06 ? 'on' : 'hot' }; } },
-        { label: 'Variable', value: ({ phi, s }) => { const L = loads(phi, s.input); return { text: `${L.vs.toFixed(1)} kN (+${(L.vsDev * 100).toFixed(0)} %)`, cls: L.vsRange > 0.25 ? 'hot' : '' }; } },
-        { label: 'Verdict', value: ({ phi, s }) => { const L = loads(phi, s.input); return L.wHydro > 0.1 ? { text: `hydrotest: stops carry +${L.wHydro.toFixed(1)} kN`, cls: 'hot' } : L.vsRange > 0.25 ? { text: `variable spring ${Math.round(L.vsRange * 100)} % > 25 %`, cls: 'hot' } : `variable spring ${Math.round(L.vsRange * 100)} % ≤ 25 %`; } },
+        { label: 'Line', value: ({ phi, s }) => { const L = loads(phi, s.input); return `${Math.round(L.T)} °C · up ${Math.round(L.d)} of ${Math.round(L.dTot)} mm`; } },
+        { label: 'Constant', value: ({ phi, s }) => { const L = loads(phi, s.input); return { text: `${L.cs.toFixed(1)} kN · cold ${W.toFixed(1)} / hot ${W.toFixed(1)}`, cls: Math.abs(L.csDev) <= 0.06 ? 'on' : 'hot' }; } },
+        { label: 'Variable', value: ({ phi, s }) => { const L = loads(phi, s.input); return { text: `${L.vs.toFixed(1)} kN · cold ${(W + K_VS * L.dTot).toFixed(1)} / hot ${W.toFixed(1)}`, cls: L.vsRange > 0.25 ? 'hot' : '' }; } },
+        { label: 'Status', value: ({ phi, s }) => { const L = loads(phi, s.input); if (L.wHydro > 0.1) return { text: `hydrotest · stops carry +${L.wHydro.toFixed(1)} kN`, cls: 'hot' }; if (phi < 60) return { text: 'locked (travel stops in)', cls: 'hot' }; if (phi < 85) return 'unlocking · stops out'; return L.vsRange > 0.25 ? { text: `variation ${Math.round(L.vsRange * 100)} % > 25 %: use constant`, cls: 'hot' } : `variation ${Math.round(L.vsRange * 100)} % ≤ 25 %: variable OK`; } },
       ],
     };
   },

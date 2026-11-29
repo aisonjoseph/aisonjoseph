@@ -21,14 +21,15 @@ const Y_RET = 10.5;                                // cutter teeth when retracte
 const Y_TOUCH = R_RUN;                             // teeth meet the crown of the pipe
 const Y_THRU = Math.sqrt(R_IN * R_IN - RC * RC) - 0.05;  // cut through at the sides of the saddle
 const IN = 25.4;
-const C = { prep: HUES.grey, set: HUES.ochre, tap: HUES.red, done: HUES.blue };
+const C = { survey: '#3c4a5c', prep: HUES.grey, set: HUES.ochre, tap: HUES.red, done: HUES.blue };
 
 // ---------- schedule ----------
 const S = [
-  { n: 'Split tee halves on', a: 0, b: 15 },
-  { n: 'Welding the fitting', a: 15, b: 45 },
-  { n: 'NDT of the welds', a: 45, b: 65 },
-  { n: 'Tapping valve on', a: 65, b: 80 },
+  { n: 'UT survey of main line', a: 0, b: 25 },
+  { n: 'Split tee halves on', a: 25, b: 35 },
+  { n: 'Welding the fitting', a: 35, b: 55 },
+  { n: 'NDT of the welds', a: 55, b: 68 },
+  { n: 'Tapping valve on', a: 68, b: 80 },
   { n: 'Adapter on', a: 80, b: 95 },
   { n: 'Machine on, cutter up', a: 95, b: 120 },
   { n: 'Pressure test the stack', a: 120, b: 150 },
@@ -43,7 +44,11 @@ const S = [
   { n: 'Remove the machine', a: 328, b: 345 },
   { n: 'Branch ready', a: 345, b: 360 },
 ];
-const PH = [0, 80, 170, 280];
+const PH = [0, 25, 80, 170, 280];
+// API RP 2201 figures shown on the page (secondary sources; check the standard): 4.8 mm (3/16 in) minimum wall for most
+// in-service welding, special precautions below 6.4 mm (1/4 in); flow kept moving to cool the weld (liquids typically
+// about 0.4 to 1.2 m/s). The 9.3 mm minimum UT reading and 1.2 m/s line velocity are illustrative.
+const WALL_MIN = 4.8, WALL_UT = 9.3, VEL = 1.2;
 const stepOf = (phi) => { let k = 0; for (let j = 0; j < S.length; j++) if (phi >= S[j].a) k = j; return k; };
 // cutter teeth height (scene y) as a function of the procedure angle
 function teeth(phi) {
@@ -66,7 +71,7 @@ export default {
     fig: 'Fig. 07',
     caption: 'Hot tap · 12 in branch on a live 24 in line · 1200-class tapping machine',
     title: 'Hot tapping a <em>live</em> pipeline',
-    lede: 'A 12-inch branch cut into a 24-inch line while it keeps flowing. Machine figures from T.D. Williamson\'s 1200 RC data (72 in boring bar, 0.004 in per rev feed, 100 bar max); fitting, valve and stack proportions are illustrative.',
+    lede: 'A 12-inch branch cut into a 24-inch line while it keeps flowing, after a UT survey and the API RP 2201 checks. Machine figures from T.D. Williamson\'s 1200 RC data (72 in boring bar, 0.004 in per rev feed, 100 bar max); fitting, valve and stack proportions are illustrative.',
     titleBlock: { title: 'Hot tap 24×12', dwg: 'HT-2412-007', scale: 'NTS' },
     alt: 'Interactive 3D hot tap of a 12 inch branch on a 24 inch pipeline',
     layout: 'sheet',
@@ -74,6 +79,8 @@ export default {
   cycle: 360,
   start: 2,
   phases: [
+    { name: 'Survey + limits', nick: 'check', list: 'Survey', short: 'SURVEY', key: 'UT survey, API 2201 checks', color: C.survey,
+      text: 'Before any welding, the main line is UT surveyed where the tee and its welds will sit, for wall thickness and laminations. API RP 2201 generally wants at least 4.8 mm (3/16 in) of wall, with special precautions below 6.4 mm, so the arc cannot burn through; this line reads 9.3 mm. The line must keep flowing to carry weld heat away, and hot tapping is avoided on oxygen, caustic, H2S, hydrogen at high partial pressure and flammable mixtures.' },
     { name: 'Fitting', nick: 'weld', list: 'Fitting', short: 'FITTING', key: 'Fitting, welds, valve', color: C.prep,
       text: 'Two halves of a full-encirclement split tee close round the flowing pipe and are welded to it: the long seams first, then the end fillets, with the line still in service. The welds are inspected, and a full-bore tapping valve is bolted to the branch flange.' },
     { name: 'Set-up', nick: 'stack', list: 'Set-up', short: 'SET-UP', key: 'Adapter, machine, test', color: C.set,
@@ -169,6 +176,11 @@ export default {
     for (const x of [-4.0, 4.0]) welds.add(part(new THREE.TorusGeometry(3.25, 0.08, 8, 72).rotateY(Math.PI / 2).translate(x, 0, 0), hotMat, { edges: false }));
     root.add(welds);
     const probe = part(box(0.35, 0.25, 0.35, 0, 0, 0), toon(HUES.blue), { edges: 20 });
+    const utPts = [];
+    for (let i = 0; i <= 16; i++) for (let j = 0; j <= 10; j++) { const x = -4.4 + i * 0.55, a = (-75 + j * 15) * D2R; utPts.push(x, R_RUN * Math.cos(a) + 0.03, R_RUN * Math.sin(a) + 0.03 * Math.sign(Math.sin(a))); }
+    const utGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(utPts, 3));
+    const utGrid = new THREE.Points(utGeo, new THREE.PointsMaterial({ color: 0x2f7de1, size: 6, sizeAttenuation: false }));
+    const UT_N = utPts.length / 3; root.add(utGrid);
     root.add(probe);
 
     // ================= tapping valve (full bore, gate slides sideways) =================
@@ -239,12 +251,16 @@ export default {
       const phi = state.phi[0];
       const P = (a, b) => smooth(a, b, phi);
       // fitting
-      teeTop.position.y = (1 - P(0, 12)) * 5; teeBot.position.y = -(1 - P(3, 15)) * 5;
-      const w = P(15, 45);
-      welds.visible = phi >= 15; welds.scale.set(Math.max(0.01, w), 1, 1);
-      hotMat.color.copy(cool).lerp(hot, phi < 45 ? 1 - Math.max(0, (phi - 30) / 30) : Math.max(0, 1 - (phi - 45) / 12));
-      probe.visible = phi >= 45 && phi < 65;
-      if (probe.visible) { const u = (phi - 45) / 20; probe.position.set(-4 + 8 * u, 0.2, 3.5); }
+      // UT survey: the probe walks the grid of readings, rows of points appear behind it
+      utGrid.visible = phi < 40; utGeo.setDrawRange(0, Math.round(UT_N * clamp01(phi / 22)));
+      teeTop.visible = phi >= 25; teeBot.visible = phi >= 25;
+      teeTop.position.y = (1 - P(25, 33)) * 5; teeBot.position.y = -(1 - P(27, 35)) * 5;
+      const w = P(35, 55);
+      welds.visible = phi >= 35; welds.scale.set(Math.max(0.01, w), 1, 1);
+      hotMat.color.copy(cool).lerp(hot, phi < 55 ? 1 - Math.max(0, (phi - 45) / 20) : Math.max(0, 1 - (phi - 55) / 10));
+      probe.visible = phi < 22 || (phi >= 55 && phi < 68);
+      if (phi < 22) { const u = phi / 22, col = Math.floor(u * 17) % 17, a = (-75 + 150 * ((u * 17) % 1)) * D2R; probe.position.set(-4.4 + col * 0.55, R_RUN * Math.cos(a) + 0.15, R_RUN * Math.sin(a) + 0.15); }
+      else if (probe.visible) { const u = (phi - 55) / 13; probe.position.set(-4 + 8 * u, 0.2, 3.5); }
       // valve: bolted on, then the gate slides open and later closes
       valve.visible = phi >= 65; valve.position.y = (1 - P(65, 78)) * 4; vbolts.visible = phi >= 74;
       const open = P(150, 168) * (1 - P(305, 317));
@@ -277,9 +293,10 @@ export default {
       setLayer(key, on) { if (key === 'glass') glassBits.forEach((m) => { m.visible = on; }); },
       callouts: [
         { n: 1, name: '24 in line, flowing', at: during(0, 360, (v) => v.set(-7.5, 2.4, 1.8)) },
-        { n: 2, name: 'Split tee (full encirclement)', at: during(8, 360, (v) => v.set(-3.0, 2.2, 2.4)) },
-        { n: 3, name: 'Welds', at: during(20, 80, (v) => v.set(2.0, 0.1, 3.4)) },
-        { n: 4, name: '12 in branch flange', at: during(8, 360, (v) => v.set(-1.6, Y_FL + 0.3, 1.6)) },
+        { n: 2, name: 'Split tee (full encirclement)', at: during(30, 360, (v) => v.set(-3.0, 2.2, 2.4)) },
+        { n: 13, name: 'UT survey grid', at: during(4, 25, (v) => v.set(-2.2, R_RUN * Math.cos(0.5), R_RUN * Math.sin(0.5))) },
+        { n: 3, name: 'Welds', at: during(38, 80, (v) => v.set(2.0, 0.1, 3.4)) },
+        { n: 4, name: '12 in branch flange', at: during(30, 360, (v) => v.set(-1.6, Y_FL + 0.3, 1.6)) },
         { n: 5, name: 'Tapping valve (full bore)', at: during(70, 360, (v) => v.set(6.0, Y_V1, 2.3)) },
         { n: 6, name: 'Adapter', at: during(88, 328, (v) => adapter.localToWorld(v.set(-1.3, 8.2, 1.3))) },
         { n: 7, name: 'Tapping machine housing', at: during(100, 335, (v) => machine.localToWorld(v.set(-1.2, 14.5, 1.2))) },
@@ -291,9 +308,9 @@ export default {
       ],
       readouts: [
         { label: 'Now', value: ({ phi }) => S[stepOf(phi)].n },
-        { label: 'Line', value: ({ phi }) => (phi >= 120 && phi < 150 ? { text: 'live · stack under test', cls: 'hot' } : 'live · flowing') },
-        { label: 'Boring bar', value: ({ phi }) => `${Math.round(travelIn(phi) * IN)} mm of 1829` },
-        { label: 'Cut', value: ({ phi }) => (phi < 205 ? '—' : phi < 265 ? `${Math.round(cutFrac(phi) * 100)} % · ${revs(phi)} revs` : { text: `through · ${revs(265)} revs`, cls: 'on' }) },
+        { label: 'Wall (UT)', value: ({ phi }) => (phi < 22 ? `scanning · ${Math.round(clamp01(phi / 22) * 187)} of 187 points` : { text: `${WALL_UT} mm min ≥ ${WALL_MIN} mm`, cls: 'on' }) },
+        { label: 'Line flow', value: ({ phi }) => (phi >= 120 && phi < 150 ? { text: 'live · stack under test', cls: 'hot' } : phi >= 35 && phi < 55 ? { text: `${VEL} m/s · cooling the weld`, cls: 'on' } : `${VEL} m/s · live`) },
+        { label: 'Cut', value: ({ phi }) => (phi < 205 ? `bar ${Math.round(travelIn(phi) * IN)} of 1829 mm` : phi < 265 ? `${Math.round(cutFrac(phi) * 100)} % · ${revs(phi)} revs` : { text: `through · ${revs(265)} revs`, cls: 'on' }) },
       ],
     };
   },
