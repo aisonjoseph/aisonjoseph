@@ -91,6 +91,13 @@ export function rectFlangeY(hx, hz, rc, y0, y1, rIn = 0, holes = []) {
   for (const [u, v, r] of holes) { const h = new THREE.Path(); h.absarc(u, v, r, 0, Math.PI * 2, true); s.holes.push(h); }
   return new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 24 }).rotateX(-Math.PI / 2).translate(0, y0, 0);
 }
+/** elliptical flange in the xz-plane (ax along the pipe, az across it), y0..y1, optional bore and holes [[x, z, r]] */
+export function ovalFlangeY(ax, az, y0, y1, rIn = 0, holes = []) {
+  const s = new THREE.Shape(); s.absellipse(0, 0, ax, az, 0, Math.PI * 2, false, 0);
+  if (rIn) { const h = new THREE.Path(); h.absarc(0, 0, rIn, 0, Math.PI * 2, true); s.holes.push(h); }
+  for (const [u, v, r] of holes) { const h = new THREE.Path(); h.absarc(u, v, r, 0, Math.PI * 2, true); s.holes.push(h); }
+  return new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, y0, 0);
+}
 /** studs and nuts at explicit [x, z] positions */
 export const studsAt = (pts, y0, y1, rb = 0.045) => part(merge(pts.map(([x, z]) => cylY(rb, y0, y1, 10).translate(x, 0, z))), M.dark, { edges: false });
 export const nutsAt = (pts, y0, h = 0.09, af = 0.16) => part(merge(pts.map(([x, z]) => cylY(af / Math.sqrt(3), y0, y0 + h, 6).translate(x, 0, z))), M.dark, { edges: 20 });

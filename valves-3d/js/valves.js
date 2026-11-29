@@ -15,7 +15,7 @@
    ========================================================================= */
 import {
   THREE, M, HUES, D2R, part, glass, group, revY, revX, shellY, cylX, cylY, coneY, tubeX, tubeY, box, holedDisc, ring, merge,
-  helixY, flangedEnds, studsY, nutsY, studsX, handwheel, packing, flowArrow, toon, FL, clamp01, smooth, cylZ, rectFlangeY, studsAt, nutsAt,
+  helixY, flangedEnds, studsY, nutsY, studsX, handwheel, packing, flowArrow, toon, FL, clamp01, smooth, cylZ, rectFlangeY, ovalFlangeY, studsAt, nutsAt,
 } from './lib.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
@@ -23,37 +23,41 @@ const inner = (...kids) => { const g = group(...kids); const h = new THREE.Group
 const straight = (y, zs = [-0.25, 0, 0.25], x0 = -1.9, x1 = 1.9) => zs.map((z) => [V(x0, y, z), V(-0.6, y, z), V(0.6, y, z), V(x1, y, z)]);
 
 /* ============================== GATE ============================== */
+// L&T Valves API 600 gate valve, Class 150, Fig. 113-8 (catalogue p. 10). Part numbers in labels follow L&T's list.
 const gate = {
-  id: 'gate', name: 'Gate valve', kind: 'OS&Y, bolted bonnet, flexible wedge',
-  blurb: 'A wedge rises out of the bore on a non-rotating stem. Full bore when open, for on/off service.',
+  id: 'gate', name: 'Gate valve', kind: 'OS&Y, bolted bonnet, flexible wedge (API 600)',
+  blurb: 'A one-piece flexible wedge rises out of the bore on a non-rotating stem. Full bore when open, for on/off service.',
   facts: { ftf: '229 mm', motion: 'Multi-turn, rising non-rotating stem (OS&Y)', travel: '≈ 13 turns (illustrative)', flow: 'Typically bidirectional',
-    throttle: 'No: on/off only', dp: 'Very low (straight full bore)', shutoff: 'Good', use: 'Isolation in liquid and gas lines' },
+    throttle: 'No: on/off only', dp: 'Very low (straight full bore)', shutoff: 'Good', use: 'Isolation in liquid and gas lines',
+    weight: '53 kg (L&T, flanged)',
+    lt: 'Height open B 584 mm · handwheel Ø254 mm · oval flat-face body-bonnet joint with graphite gasket (SS insert) · five packing rings · yoke integral with bonnet' },
   steps: [
-    { n: 'Body', t: 'The cast body with its two raised-face flanges (NPS 4 Class 150: 230 mm OD, 8 × 5/8 in bolts) and the bonnet flange on top.' },
-    { n: 'Seat rings', t: 'Two seat rings go into the body, each tilted about 5° to match the taper of the wedge.' },
-    { n: 'Stem into bonnet', t: 'The stem goes into the bonnet from below until its shoulder meets the backseat, which can seal the packing chamber when the valve is fully open.' },
-    { n: 'Wedge onto stem', t: 'The wedge slides onto the T-head at the bottom of the stem. The flexible wedge can twist slightly to follow both seats.' },
-    { n: 'Bonnet gasket', t: 'A new gasket goes on the body\'s bonnet flange.' },
-    { n: 'Lower the bonnet', t: 'Bonnet, stem and wedge go down together as one assembly, with the wedge entering between the seats.' },
-    { n: 'Bonnet studs', t: 'Studs and nuts clamp the bonnet to the body, tightened evenly in a cross pattern.' },
-    { n: 'Packing', t: 'Packing rings go into the stuffing box around the stem, each joint staggered from the last.' },
-    { n: 'Gland', t: 'The gland and its flange press on the packing; two eyebolt nuts set the packing load.' },
-    { n: 'Yoke nut', t: 'The yoke (stem) nut threads onto the stem and is held in the top of the yoke. It turns; the stem does not.' },
-    { n: 'Handwheel', t: 'The handwheel keys onto the yoke nut and a nut holds it. Turning it lifts the stem without the wheel rising.' },
-    { n: 'Operate', t: 'Turn the handwheel: the stem rises, the wedge lifts clear of the bore. Use it fully open or fully shut.' },
+    { n: 'Body (01)', t: 'Cast WCB body, NPS 4 Class 150, 229 mm face-to-face. Integral guide ribs inside match the guide slots in the wedge. The body-bonnet joint is oval on Class 150 gate valves.' },
+    { n: 'Body seat rings (02)', t: 'Two hard-faced seat rings, seal-welded into the body so there is no leak path behind them. Each is tilted to match the wedge taper.' },
+    { n: 'Back-seat bush + stem (09, 04)', t: 'The back-seat bush is threaded into the bonnet and tab-welded. The one-piece ACME-threaded stem goes in from below until its back-seat shoulder meets the bush.' },
+    { n: 'Wedge onto stem (03)', t: 'The forged T-head on the stem engages the T-slot in the one-piece flexible wedge, so the stem pushes close to the wedge centre.' },
+    { n: 'Gasket (05)', t: 'Flat-face graphite gasket with a stainless insert on the oval bonnet joint (Class 150).' },
+    { n: 'Lower the bonnet (06)', t: 'Bonnet (with its integral yoke), stem and wedge go down together; the wedge slots ride on the body guide ribs into the seats.' },
+    { n: 'Studs + stud nuts (07, 08)', t: 'B7 studs and 2H nuts clamp the bonnet, tightened evenly in a cross pattern.' },
+    { n: 'Packing (10)', t: 'Five packing rings (die-formed graphite with braided end rings) go into the flat-bottomed stuffing box.' },
+    { n: 'Gland, flange, eyebolts (11–15)', t: 'Gland and gland flange press the packing. Hinged eyebolts, held by groove pins, swing up and their nuts set the packing load.' },
+    { n: 'Yoke sleeve, retainer nut (16–18)', t: 'The yoke sleeve (stem nut) threads onto the stem in the yoke head; the retainer nut holds it and a grease fitting lubricates it. It can be replaced without changing the bonnet.' },
+    { n: 'Handwheel + nut (19, 20)', t: 'The Ø254 mm handwheel keys onto the yoke sleeve and the handwheel nut holds it. It turns the sleeve; the stem rises without turning.' },
+    { n: 'Operate', t: 'Turn the handwheel: the stem rises (584 mm to the top when open) and the wedge lifts clear of the bore. Use it fully open or fully shut.' },
   ],
-  view: { target: [0, 2.5, 0], dist: 16 },
+  view: { target: [0, 2.9, 0], dist: 18.5 },
   build() {
-    const L = 2.29, HB = 2.6, LIFT = 1.12, TURNS = 13;
-    // bonnet joint: a rounded-rectangle flange, narrow along the pipe so it clears the end flanges
-    // (their inner faces are 89 mm from the centre on this 229 mm valve), long across it
-    const GBF = { hx: 0.74, hz: 1.02, pts: [[-0.6, -0.84], [-0.6, -0.42], [-0.6, 0.42], [-0.6, 0.84], [0.6, -0.84], [0.6, -0.42], [0.6, 0.42], [0.6, 0.84]] };
-    GBF.holes = GBF.pts.map(([x, z]) => [x, z, 0.05]);
+    const L = 2.29, HB = 2.6, LIFT = 1.12, TURNS = 13, D = 0.95;
+    // oval body-bonnet joint (L&T, Class 150 gate): narrow along the pipe so it clears the end flanges (inner faces 89 mm from centre)
+    const OV = { ax: 0.74, az: 1.02 };
+    OV.pts = [40, 75, 105, 140, 220, 255, 285, 320].map((t) => [0.61 * Math.cos(t * D2R), 0.88 * Math.sin(t * D2R)]);
+    OV.holes = OV.pts.map(([x, z]) => [x, z, 0.05]);
     const body = group(
       flangedEnds(L),
       glass(tubeX(0.51, 0.6, -1.0, -0.62)), glass(tubeX(0.51, 0.6, 0.62, 1.0)),
       glass(revY([[0, -0.86], [0.45, -0.86], [0.74, -0.6], [0.74, 0.95], [0.64, 0.95], [0.64, -0.5], [0.4, -0.74], [0, -0.74]])),
-      part(rectFlangeY(GBF.hx, GBF.hz, 0.2, 0.95, 1.07, 0.64, GBF.holes), M.steel, { edges: 25 }),
+      part(box(0.06, 1.35, 0.07, 0, 0.2, 0.6), M.steel), part(box(0.06, 1.35, 0.07, 0, 0.2, -0.6), M.steel),       // guide ribs
+      part(ovalFlangeY(OV.ax, OV.az, 0.95, 1.07, 0.64, OV.holes), M.steel, { edges: 25 }),
     );
     const seatL = part(tubeX(0.38, 0.54, -0.04, 0.04), M.valve); seatL.rotation.z = 5 * D2R; seatL.position.x = -0.24;
     const seatR = part(tubeX(0.38, 0.54, -0.04, 0.04), M.valve); seatR.rotation.z = -5 * D2R; seatR.position.x = 0.24;
@@ -62,48 +66,57 @@ const gate = {
     const p = wg.attributes.position;
     for (let k = 0; k < p.count; k++) p.setX(k, p.getX(k) * (0.18 + p.getY(k) * 0.0875) / 0.18);
     wg.computeVertexNormals();
-    const wedge = inner(part(wg, M.alloy), part(box(0.18, 0.26, 0.22, 0, 0.62, 0), M.alloy));
-    // the bonnet has a chamber the wedge rises into, so the stuffing box and yoke sit higher (D = 0.65)
-    const D = 0.65;
-    const stem = inner(part(cylY(0.085, 0.62, 3.75 + D, 24), M.valve), part(box(0.22, 0.07, 0.2, 0, 0.63, 0), M.valve), helixY(0.088, 2.6 + D, 3.7 + D, 14));
+    const wedge = inner(part(wg, M.alloy), part(box(0.18, 0.26, 0.22, 0, 0.62, 0), M.alloy),
+      part(box(0.1, 0.9, 0.05, 0, 0, 0.55), M.dark, { edges: false }), part(box(0.1, 0.9, 0.05, 0, 0, -0.55), M.dark, { edges: false }));   // guide slots
+    const stem = inner(part(cylY(0.085, 0.62, 3.75 + D, 24), M.valve), part(box(0.22, 0.07, 0.2, 0, 0.63, 0), M.valve),
+      part(coneY(0.085, 0.13, 0.78, 0.86), M.valve), helixY(0.088, 2.6 + D, 3.7 + D, 14));
+    const bush = part(tubeY(0.09, 0.17, 1.98, 2.07), M.valve);
     const bonnet = group(
-      part(rectFlangeY(GBF.hx, GBF.hz, 0.2, 1.085, 1.2, 0.64, GBF.holes), M.steel, { edges: 25 }),
+      part(ovalFlangeY(OV.ax, OV.az, 1.085, 1.2, 0.64, OV.holes), M.steel, { edges: 25 }),
       glass(revY([[0.62, 1.2], [0.72, 1.2], [0.72, 1.76], [0.36, 2.0], [0.28, 2.0], [0.62, 1.74]])),
       part(revY([[0.1, 2.0], [0.34, 2.0], [0.3, 1.6 + D], [0.3, 1.95 + D], [0.2, 1.95 + D], [0.2, 1.62 + D], [0.1, 1.62 + D]]), M.steel, { edges: 25 }),
+      part(box(0.1, 0.1, 0.08, 0, 1.9 + D, 0.27), M.steel), part(box(0.1, 0.1, 0.08, 0, 1.9 + D, -0.27), M.steel),      // eyebolt lugs
       part(box(0.12, 1.02, 0.18, -0.37, 2.45 + D, 0), M.steel), part(box(0.12, 1.02, 0.18, 0.37, 2.45 + D, 0), M.steel),
       part(box(0.86, 0.08, 0.22, 0, 1.97 + D, 0), M.steel), part(box(0.86, 0.1, 0.22, 0, 2.98 + D, 0), M.steel),
-      part(holedDisc('y', 0.26, 0.12, 2.93 + D, 3.06 + D), M.steel),
+      part(holedDisc('y', 0.26, 0.13, 2.93 + D, 3.06 + D), M.steel),
     );
-    const gasket = part(rectFlangeY(GBF.hx - 0.05, GBF.hz - 0.05, 0.16, 1.07, 1.085, 0.64), M.rubber, { edges: false });
-    const studs = studsAt(GBF.pts, 0.98, 1.36, 0.045);
-    const nuts = nutsAt(GBF.pts, 1.2, 0.09, 0.16);
-    const pack = packing(0.09, 0.2, 1.62 + D, 1.9 + D, 4);
-    const gland = group(part(tubeY(0.09, 0.19, 1.9 + D, 2.04 + D), M.valve), part(holedDisc('y', 0.27, 0.09, 2.04 + D, 2.1 + D, [[0.2, 0, 0.03], [-0.2, 0, 0.03]]), M.valve),
-      nutsY(2, 0.2, 2.1 + D, 0.06, 0.09, 0));
-    const ynut = inner(part(cylY(0.15, 3.06 + D, 3.24 + D, 6), M.dark, { edges: 20 }));
-    const wheel = inner(handwheel(0.6, 3.3 + D), part(cylY(0.07, 3.36 + D, 3.44 + D, 6), M.dark, { edges: 20 }));
-    const root = group(body, seats, wedge, stem, bonnet, gasket, studs, nuts, ...pack, gland, ynut, wheel);
+    const gasket = part(ovalFlangeY(OV.ax - 0.05, OV.az - 0.05, 1.07, 1.085, 0.64), M.rubber, { edges: false });
+    const studs = studsAt(OV.pts, 0.98, 1.36, 0.045);
+    const nuts = nutsAt(OV.pts, 1.2, 0.09, 0.16);
+    const pack = packing(0.09, 0.2, 1.62 + D, 1.9 + D, 5);
+    const EB = [[0, 0.27], [0, -0.27]];
+    const gland = group(part(tubeY(0.09, 0.19, 1.9 + D, 2.04 + D), M.valve),
+      part(holedDisc('y', 0.34, 0.09, 2.04 + D, 2.1 + D, EB.map(([x, z]) => [x, z, 0.03])), M.valve),
+      studsAt(EB, 1.88 + D, 2.24 + D, 0.022),                                                        // hinged eyebolts
+      part(merge(EB.map(([x, z]) => cylX(0.018, -0.08, 0.08, 8).translate(0, 1.9 + D, z))), M.dark, { edges: false }),   // groove pins
+      nutsAt(EB, 2.1 + D, 0.05, 0.08));
+    const sleeve = inner(part(cylY(0.13, 2.93 + D, 3.32 + D, 24), M.copper), helixY(0.132, 2.95 + D, 3.05 + D, 2));
+    const retainer = group(part(cylY(0.21, 3.06 + D, 3.14 + D, 6), M.dark, { edges: 20 }),
+      part(cylX(0.025, 0.26, 0.36, 8).translate(0, 3.0 + D, 0), M.dark, { edges: false }));        // grease fitting
+    const wheel = inner(handwheel(1.22, 3.24 + D), part(cylY(0.07, 3.3 + D, 3.38 + D, 6), M.dark, { edges: 20 }));
+    const root = group(body, seats, wedge, stem, bush, bonnet, gasket, studs, nuts, ...pack, gland, sleeve, retainer, wheel);
     const parts = [
       { obj: body, keys: [[0, [0, -2, 0]], [0.8, [0, 0, 0]]] },
       { obj: seats, keys: [[1, [0, 2.4, 0]], [1.8, [0, 0, 0]]] },
-      { obj: bonnet, keys: [[2, [0, HB + 2, 0]], [2.5, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
-      { obj: stem, keys: [[2.3, [0, HB - 1.4, 0]], [2.95, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
+      { obj: bonnet, keys: [[2, [0, HB + 2, 0]], [2.4, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
+      { obj: bush, keys: [[2.15, [0, HB - 0.7, 0], 2], [2.5, [0, HB, 0], 0], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
+      { obj: stem, keys: [[2.5, [0, HB - 1.4, 0]], [2.95, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
       { obj: wedge, keys: [[3, [0, HB, 1.3]], [3.85, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
       { obj: gasket, keys: [[4, [0, 1.2, 0]], [4.8, [0, 0, 0]]] },
       { obj: studs, keys: [[6, [0, 0.8, 0]], [6.5, [0, 0, 0]]] },
       { obj: nuts, keys: [[6.35, [0, 0.6, 0], 3], [6.9, [0, 0, 0], 0]] },
-      ...pack.map((r, k) => ({ obj: r, keys: [[7 + k * 0.15, [0, 2.2, 0]], [7.5 + k * 0.15, [0, 0, 0]]] })),
+      ...pack.map((r, k) => ({ obj: r, keys: [[7 + k * 0.12, [0, 2.2, 0]], [7.45 + k * 0.12, [0, 0, 0]]] })),
       { obj: gland, keys: [[8, [0, 1.0, 0]], [8.8, [0, 0, 0]]] },
-      { obj: ynut, keys: [[9, [0, 1.0, 0], 3], [9.85, [0, 0, 0], 0]] },
+      { obj: sleeve, keys: [[9, [0, 1.0, 0], 3], [9.6, [0, 0, 0], 0]] },
+      { obj: retainer, keys: [[9.4, [0, 0.6, 0], 2], [9.9, [0, 0, 0], 0]] },
       { obj: wheel, keys: [[10, [0, 1.2, 0]], [10.8, [0, 0, 0]]] },
     ];
     return {
       root, parts,
       operate(o) {
-        const lift = LIFT * o;
+        const lift = LIFT * o, rot = -o * TURNS * Math.PI * 2;
         wedge.userData.inner.position.y = lift; stem.userData.inner.position.y = lift;
-        wheel.userData.inner.rotation.y = -o * TURNS * Math.PI * 2;
-        ynut.userData.inner.rotation.y = -o * TURNS * Math.PI * 2;
+        wheel.userData.inner.rotation.y = rot; sleeve.userData.inner.rotation.y = rot;
       },
       flow(o) {
         const top = Math.min(0.51, -0.56 + LIFT * o), band = top + 0.51;
@@ -113,12 +126,13 @@ const gate = {
       },
       readout(o) { return `stem ${Math.round(LIFT * o * 100)} mm up · ${(TURNS * o).toFixed(1)} of ${TURNS} turns`; },
       labels: [
-        { name: 'Body', obj: body, p: [-0.7, -0.6, 0.4] }, { name: 'Seat rings', obj: seats, p: [0.24, -0.45, 0.1] },
-        { name: 'Wedge', obj: wedge, p: [0, 0.2, 0.3] }, { name: 'Stem', obj: stem, p: [0, 3.05, 0.08] },
-        { name: 'Bonnet + yoke', obj: bonnet, p: [0.37, 3.05, 0.09] }, { name: 'Bonnet gasket', obj: gasket, p: [0.9, 1.08, 0.2] },
-        { name: 'Studs + nuts', obj: nuts, p: [-0.6, 1.25, 0.6] }, { name: 'Packing', obj: pack[3], p: [0.19, 2.53, 0.05] },
-        { name: 'Gland', obj: gland, p: [0.27, 2.72, 0] }, { name: 'Yoke nut', obj: ynut, p: [0.14, 3.8, 0.05] },
-        { name: 'Handwheel', obj: wheel, p: [-0.55, 3.95, 0.2] },
+        { name: 'Body (01)', obj: body, p: [-0.7, -0.6, 0.4] }, { name: 'Body seat rings (02)', obj: seats, p: [0.24, -0.45, 0.1] },
+        { name: 'Wedge (03)', obj: wedge, p: [0, 0.2, 0.3] }, { name: 'Stem (04)', obj: stem, p: [0, 3.3, 0.08] },
+        { name: 'Gasket (05)', obj: gasket, p: [0.7, 1.08, 0.2] }, { name: 'Bonnet + yoke (06)', obj: bonnet, p: [0.37, 3.4, 0.09] },
+        { name: 'Studs + nuts (07, 08)', obj: nuts, p: [-0.5, 1.25, 0.6] }, { name: 'Back-seat bush (09)', obj: bush, p: [0.17, 2.02, 0] },
+        { name: 'Packing (10)', obj: pack[4], p: [0.19, 1.85 + D, 0.05] }, { name: 'Gland + eyebolts (11–15)', obj: gland, p: [0.3, 2.07 + D, 0] },
+        { name: 'Yoke sleeve (16)', obj: sleeve, p: [0.13, 3.25 + D, 0] }, { name: 'Retainer nut (18)', obj: retainer, p: [0.2, 3.1 + D, 0.1] },
+        { name: 'Handwheel + nut (19, 20)', obj: wheel, p: [-1.15, 3.24 + D, 0.3] },
       ],
     };
   },
@@ -133,62 +147,76 @@ function plateY(x0, x1, z0, z1, y0, y1, holeR = 0) {
 const lanes = (fn, ys, zs) => ys.flatMap((y) => zs.map((z) => fn(y, z)));
 
 /* ============================== GLOBE ============================== */
+// L&T Valves globe valve, Class 150, Fig. 413-8 (catalogue p. 12).
 const globe = {
-  id: 'globe', name: 'Globe valve', kind: 'Z-pattern, bolted bonnet, plug disc',
-  blurb: 'A disc lifts straight off a horizontal seat. The flow turns twice on its way through, which is why it throttles well.',
+  id: 'globe', name: 'Globe valve', kind: 'Z-pattern, bolted bonnet, ball-type disc (BS 1873)',
+  blurb: 'A ball-type disc lifts straight off a horizontal seat. The flow turns twice on its way through, which is why it throttles well.',
   facts: { ftf: '292 mm', motion: 'Multi-turn, rising rotating stem', travel: '≈ 6 turns (illustrative)', flow: 'One way: arrow on body, usually under the seat',
-    throttle: 'Yes: the best of these for throttling', dp: 'High (flow turns through the seat)', shutoff: 'Good', use: 'Flow control, bypasses, frequent operation' },
+    throttle: 'Yes: the best of these for throttling', dp: 'High (flow turns through the seat)', shutoff: 'Good', use: 'Flow control, bypasses, frequent operation',
+    weight: '66 kg (L&T, flanged)',
+    lt: 'Height open B 477 mm · handwheel Ø254 mm · circular male-female joint, spiral-wound gasket · threaded shoulder-type seat ring, tab-welded · yoke bush A439 D2' },
   steps: [
-    { n: 'Body', t: 'The Z-pattern body: a partition wall and seat deck split the inlet chamber below from the outlet chamber above.' },
-    { n: 'Seat ring', t: 'The seat ring screws into the deck. All the closing happens on this one horizontal seat.' },
-    { n: 'Stem into bonnet', t: 'The stem threads up through the bonnet and its yoke bushing from below.' },
-    { n: 'Disc onto stem', t: 'The disc goes on the end of the stem and the disc nut holds it. It can swivel, so it seats square while the stem turns.' },
-    { n: 'Bonnet gasket', t: 'A new gasket goes on the body\'s bonnet flange.' },
-    { n: 'Lower the bonnet', t: 'Bonnet, stem and disc go down together; the disc lands on the seat.' },
-    { n: 'Bonnet studs', t: 'Studs and nuts clamp the bonnet, tightened evenly in a cross pattern.' },
-    { n: 'Packing', t: 'Packing rings go into the stuffing box around the stem.' },
-    { n: 'Gland', t: 'The gland and its flange press the packing; two nuts set the load.' },
-    { n: 'Handwheel', t: 'The handwheel fixes to the top of the stem. Here the wheel and stem rise together as they turn.' },
-    { n: 'Operate', t: 'Turn the handwheel: the stem screws up through the yoke bushing and lifts the disc. Flow goes in under the seat, up through it and out.' },
+    { n: 'Body (01)', t: 'The Z-pattern body: a partition wall and seat deck split the inlet chamber below from the outlet chamber above.' },
+    { n: 'Body seat ring (02)', t: 'A shoulder-type seat ring with a wide taper screws into the deck and is secured by a tab-weld. Slots on top let it be removed in place.' },
+    { n: 'Back-seat bush + stem (11, 05)', t: 'The back-seat bush is threaded into the bonnet; the stem threads up through the bonnet and yoke bush from below.' },
+    { n: 'Disc, washer, stem nut (03, 04, 06)', t: 'The ball-type disc and disc washer go on the end of the stem, held by the disc stem nut. The disc can swivel, so it seats evenly while the stem turns.' },
+    { n: 'Gasket (07)', t: 'Spiral-wound gasket on the circular male-female body-bonnet joint.' },
+    { n: 'Lower the bonnet (08)', t: 'Bonnet, stem and disc go down together; the male spigot enters the body recess and the disc lands on the seat.' },
+    { n: 'Studs + nuts (09, 10)', t: 'B7 studs and 2H nuts clamp the bonnet, tightened evenly in a cross pattern.' },
+    { n: 'Packing (12)', t: 'Five packing rings go into the stuffing box around the stem.' },
+    { n: 'Gland, flange, eyebolts (13–17)', t: 'Gland and gland flange on the packing; hinged eyebolts on groove pins carry the nuts that set the load.' },
+    { n: 'Handwheel, washer, nut (19–21)', t: 'The Ø254 mm handwheel fixes to the top of the stem with a washer and nut. Wheel and stem rise together as they turn.' },
+    { n: 'Operate', t: 'Turn the handwheel: the stem screws up through the yoke bush and lifts the disc (477 mm to the top when open). Flow goes in under the seat, up through it and out.' },
   ],
-  view: { target: [0, 1.8, 0], dist: 13.5 },
+  view: { target: [0, 2.3, 0], dist: 17 },
   build() {
-    const L = 2.92, HB = 2.4, LIFT = 0.3, TURNS = 6;
+    const L = 2.92, HB = 2.4, LIFT = 0.3, TURNS = 6, N = 0.45, Y = 0.84, G = N + Y;
     const holes = ring(8, 0.8).map(([x, z]) => [x, z, 0.05]);
     const body = group(
       flangedEnds(L),
       glass(tubeX(0.51, 0.6, -1.2, -0.62)), glass(tubeX(0.51, 0.6, 0.62, 1.2)),
       glass(revY([[0, -0.9], [0.5, -0.9], [0.9, -0.5], [0.9, 0.55], [0.6, 0.9], [0.5, 0.9], [0.8, 0.5], [0.8, -0.45], [0.45, -0.8], [0, -0.8]])),
       glass(box(0.05, 0.85, 1.5, -0.32, 0.42, 0)), glass(plateY(-0.32, 0.32, -0.75, 0.75, -0.03, 0.03, 0.32)), glass(box(0.05, 0.8, 1.5, 0.32, -0.4, 0)),
-      part(holedDisc('y', 0.95, 0.52, 0.9, 1.02, holes), M.steel, { edges: 25 }),
+      part(holedDisc('y', 0.95, 0.57, 0.9, 1.02, holes), M.steel, { edges: 25 }),
       flowArrow(0.9, 0, -0.62, 0.93),
     );
-    const seat = part(tubeY(0.22, 0.32, -0.03, 0.07), M.valve);
-    const disc = inner(part(revY([[0, 0.07], [0.26, 0.07], [0.3, 0.11], [0.3, 0.2], [0.12, 0.25], [0, 0.25]]), M.alloy), part(cylY(0.1, 0.25, 0.31, 6), M.dark, { edges: 20 }));
-    const stem = inner(part(cylY(0.075, 0.3, 3.2, 20), M.valve), helixY(0.078, 2.3, 3.1, 10));
+    const seat = group(part(revY([[0.22, -0.07], [0.36, -0.07], [0.36, -0.03], [0.32, -0.03], [0.32, 0.07], [0.22, 0.07]]), M.valve),
+      part(box(0.04, 0.02, 0.08, 0.27, 0.08, 0), M.dark, { edges: false }), part(box(0.04, 0.02, 0.08, -0.27, 0.08, 0), M.dark, { edges: false }));
+    const disc = inner(part(revY([[0, 0.04], [0.12, 0.045], [0.22, 0.07], [0.28, 0.12], [0.3, 0.18], [0.3, 0.24], [0.12, 0.26], [0, 0.26]]), M.alloy),
+      part(tubeY(0.08, 0.16, 0.26, 0.28), M.valve, { edges: false }), part(cylY(0.11, 0.28, 0.36, 6), M.dark, { edges: 20 }));
+    const stem = inner(part(cylY(0.075, 0.3, 3.2 + G, 20), M.valve), part(coneY(0.075, 0.12, 0.79, 0.85), M.valve), helixY(0.078, 2.3 + G, 3.1 + G, 10));
+    const bush = part(tubeY(0.08, 0.15, 1.15, 1.24), M.valve);
     const bonnet = group(
       part(holedDisc('y', 0.95, 0.1, 1.035, 1.15, holes), M.steel, { edges: 25 }),
-      part(revY([[0.1, 1.15], [0.32, 1.15], [0.26, 1.5], [0.26, 1.8], [0.18, 1.8], [0.18, 1.52], [0.1, 1.52]]), M.steel, { edges: 25 }),
-      part(box(0.11, 0.76, 0.16, -0.33, 2.18, 0), M.steel), part(box(0.11, 0.76, 0.16, 0.33, 2.18, 0), M.steel),
-      part(box(0.77, 0.07, 0.2, 0, 1.82, 0), M.steel), part(box(0.77, 0.08, 0.2, 0, 2.56, 0), M.steel),
-      part(holedDisc('y', 0.2, 0.08, 2.52, 2.68), M.copper),
+      part(tubeY(0.5, 0.56, 0.97, 1.035), M.steel, { edges: 25 }),                                    // male spigot
+      part(revY([[0.1, 1.15], [0.32, 1.15], [0.26, 1.5], [0.26, 1.8 + N], [0.18, 1.8 + N], [0.18, 1.52 + N], [0.1, 1.52 + N]]), M.steel, { edges: 25 }),
+      part(box(0.1, 0.1, 0.08, 0, 1.75 + N, 0.25), M.steel), part(box(0.1, 0.1, 0.08, 0, 1.75 + N, -0.25), M.steel),
+      part(box(0.11, 0.76 + Y, 0.16, -0.33, 1.8 + N + (0.76 + Y) / 2, 0), M.steel), part(box(0.11, 0.76 + Y, 0.16, 0.33, 1.8 + N + (0.76 + Y) / 2, 0), M.steel),
+      part(box(0.77, 0.07, 0.2, 0, 1.82 + N, 0), M.steel), part(box(0.77, 0.08, 0.2, 0, 2.56 + G, 0), M.steel),
+      part(holedDisc('y', 0.2, 0.08, 2.52 + G, 2.68 + G), M.copper),                                // yoke bush
     );
-    const gasket = part(tubeY(0.52, 0.85, 1.02, 1.035), M.rubber, { edges: false });
+    const gasket = group(part(tubeY(0.57, 0.85, 1.02, 1.035), M.rubber, { edges: false }), part(tubeY(0.85, 0.9, 1.02, 1.035), M.steel, { edges: false }));
     const studs = studsY(8, 0.8, 0.94, 1.3, 0.045), nuts = nutsY(8, 0.8, 1.15, 0.09, 0.16);
-    const pack = packing(0.075, 0.18, 1.52, 1.78, 4);
-    const gland = group(part(tubeY(0.075, 0.17, 1.78, 1.9), M.valve), part(holedDisc('y', 0.25, 0.075, 1.9, 1.95, [[0.19, 0, 0.03], [-0.19, 0, 0.03]]), M.valve), nutsY(2, 0.19, 1.95, 0.05, 0.08, 0));
-    const wheel = inner(handwheel(0.5, 3.05), part(cylY(0.07, 3.1, 3.18, 6), M.dark, { edges: 20 }));
-    const root = group(body, seat, disc, stem, bonnet, gasket, studs, nuts, ...pack, gland, wheel);
+    const pack = packing(0.075, 0.18, 1.52 + N, 1.78 + N, 5);
+    const EB = [[0, 0.25], [0, -0.25]];
+    const gland = group(part(tubeY(0.075, 0.17, 1.78 + N, 1.9 + N), M.valve),
+      part(holedDisc('y', 0.32, 0.075, 1.9 + N, 1.95 + N, EB.map(([x, z]) => [x, z, 0.03])), M.valve),
+      studsAt(EB, 1.72 + N, 2.08 + N, 0.022),
+      part(merge(EB.map(([x, z]) => cylX(0.018, -0.08, 0.08, 8).translate(0, 1.75 + N, z))), M.dark, { edges: false }),
+      nutsAt(EB, 1.95 + N, 0.05, 0.08));
+    const wheel = inner(handwheel(1.22, 3.05 + G), part(tubeY(0.075, 0.13, 3.1 + G, 3.12 + G), M.dark, { edges: false }), part(cylY(0.07, 3.12 + G, 3.2 + G, 6), M.dark, { edges: 20 }));
+    const root = group(body, seat, disc, stem, bush, bonnet, gasket, studs, nuts, ...pack, gland, wheel);
     const parts = [
       { obj: body, keys: [[0, [0, -2, 0]], [0.8, [0, 0, 0]]] },
       { obj: seat, keys: [[1, [0, 1.8, 0], 3], [1.85, [0, 0, 0], 0]] },
-      { obj: bonnet, keys: [[2, [0, HB + 2, 0]], [2.5, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
-      { obj: stem, keys: [[2.3, [0, HB - 1.3, 0], 4], [2.95, [0, HB, 0], 0], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
+      { obj: bonnet, keys: [[2, [0, HB + 2, 0]], [2.4, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
+      { obj: bush, keys: [[2.15, [0, HB - 0.6, 0], 2], [2.5, [0, HB, 0], 0], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
+      { obj: stem, keys: [[2.5, [0, HB - 1.3, 0], 4], [2.95, [0, HB, 0], 0], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
       { obj: disc, keys: [[3, [0, HB - 0.9, 0]], [3.85, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
       { obj: gasket, keys: [[4, [0, 1.2, 0]], [4.8, [0, 0, 0]]] },
       { obj: studs, keys: [[6, [0, 0.8, 0]], [6.5, [0, 0, 0]]] },
       { obj: nuts, keys: [[6.35, [0, 0.6, 0], 3], [6.9, [0, 0, 0], 0]] },
-      ...pack.map((r, k) => ({ obj: r, keys: [[7 + k * 0.15, [0, 2.2, 0]], [7.5 + k * 0.15, [0, 0, 0]]] })),
+      ...pack.map((r, k) => ({ obj: r, keys: [[7 + k * 0.12, [0, 2.2, 0]], [7.45 + k * 0.12, [0, 0, 0]]] })),
       { obj: gland, keys: [[8, [0, 1.0, 0]], [8.8, [0, 0, 0]]] },
       { obj: wheel, keys: [[9, [0, 1.2, 0]], [9.8, [0, 0, 0]]] },
     ];
@@ -206,11 +234,12 @@ const globe = {
       },
       readout(o, fwd) { return `stem ${Math.round(LIFT * o * 100)} mm up · ${(TURNS * o).toFixed(1)} of ${TURNS} turns${fwd ? '' : ' · flow against the arrow'}`; },
       labels: [
-        { name: 'Body + seat deck', obj: body, p: [-0.75, -0.55, 0.45] }, { name: 'Seat ring', obj: seat, p: [0.3, 0.02, 0.1] },
-        { name: 'Disc + disc nut', obj: disc, p: [0.3, 0.16, 0] }, { name: 'Stem', obj: stem, p: [0, 2.2, 0.07] },
-        { name: 'Bonnet + yoke', obj: bonnet, p: [0.33, 2.2, 0.08] }, { name: 'Bonnet gasket', obj: gasket, p: [0.85, 1.03, 0.2] },
-        { name: 'Studs + nuts', obj: nuts, p: [-0.56, 1.2, 0.56] }, { name: 'Packing', obj: pack[3], p: [0.18, 1.75, 0.05] },
-        { name: 'Gland', obj: gland, p: [0.25, 1.93, 0] }, { name: 'Handwheel', obj: wheel, p: [-0.48, 3.05, 0.2] },
+        { name: 'Body (01)', obj: body, p: [-0.75, -0.55, 0.45] }, { name: 'Body seat ring (02)', obj: seat, p: [0.36, -0.05, 0.1] },
+        { name: 'Disc + stem nut (03–06)', obj: disc, p: [0.3, 0.16, 0] }, { name: 'Stem (05)', obj: stem, p: [0, 2.2 + G, 0.07] },
+        { name: 'Gasket (07)', obj: gasket, p: [0.88, 1.03, 0.2] }, { name: 'Bonnet + yoke (08)', obj: bonnet, p: [0.33, 2.2 + G, 0.08] },
+        { name: 'Studs + nuts (09, 10)', obj: nuts, p: [-0.56, 1.2, 0.56] }, { name: 'Back-seat bush (11)', obj: bush, p: [0.15, 1.2, 0] },
+        { name: 'Packing (12)', obj: pack[4], p: [0.18, 1.75 + N, 0.05] }, { name: 'Gland + eyebolts (13–17)', obj: gland, p: [0.3, 1.93 + N, 0] },
+        { name: 'Yoke bush (18)', obj: bonnet, p: [0.2, 2.6 + G, 0] }, { name: 'Handwheel (19–21)', obj: wheel, p: [-1.15, 3.05 + G, 0.3] },
       ],
     };
   },
@@ -221,7 +250,7 @@ const butterfly = {
   id: 'butterfly', name: 'Butterfly valve', kind: 'Double-flanged, concentric, rubber-lined',
   blurb: 'A disc on a shaft turns a quarter turn. Short and light, but the disc always sits in the flow.',
   facts: { ftf: '127 mm (illustrative)', motion: 'Quarter-turn (90°), lever or gearbox', travel: '90°', flow: 'Typically bidirectional (concentric)',
-    throttle: 'Limited, in the mid range', dp: 'Low to moderate (disc stays in the bore)', shutoff: 'Good on the rubber liner', use: 'Water, large lines, low pressure' },
+    throttle: 'Limited, in the mid range', dp: 'Low to moderate (disc stays in the bore)', shutoff: 'Good on the rubber liner', use: 'Water, large lines, low pressure', weight: 'Not in the L&T documents' },
   steps: [
     { n: 'Body', t: 'A short double-flanged body with a neck for the shaft on top and a boss for its lower end below.' },
     { n: 'Liner', t: 'The rubber liner is pressed in. It is the seat, and its lips also seal against the pipe flanges.' },
@@ -289,7 +318,7 @@ const plug = {
   id: 'plug', name: 'Plug valve', kind: 'Sleeved, non-lubricated, short pattern',
   blurb: 'A tapered plug with a rectangular port turns a quarter turn inside a PTFE sleeve.',
   facts: { ftf: '229 mm (short pattern)', motion: 'Quarter-turn (90°), wrench', travel: '90°', flow: 'Typically bidirectional',
-    throttle: 'Limited', dp: 'Low to moderate (rectangular port)', shutoff: 'Tight on the sleeve', use: 'Slurries, gas, chemicals, frequent on/off' },
+    throttle: 'Limited', dp: 'Low to moderate (rectangular port)', shutoff: 'Tight on the sleeve', use: 'Slurries, gas, chemicals, frequent on/off', weight: 'Not in the L&T documents' },
   steps: [
     { n: 'Body', t: 'The body has a tapered bore across the flow for the plug, and a top flange for the cover.' },
     { n: 'Sleeve', t: 'The PTFE sleeve goes into the tapered bore. It is the seat all round the plug.' },
@@ -357,134 +386,154 @@ const plug = {
 };
 
 /* ============================== BALL ============================== */
+// L&T Valves two-piece full-bore ball valve, Class 150, ISO 17292 (process ball valve catalogue p. 6 and 9).
 const ball = {
-  id: 'ball', name: 'Ball valve', kind: 'Floating ball, two-piece split body, full port',
-  blurb: 'A ball with a full-size hole turns a quarter turn between two soft seats. The line pressure pushes the ball onto the downstream seat.',
-  facts: { ftf: '229 mm', motion: 'Quarter-turn (90°), lever', travel: '90°', flow: 'Typically bidirectional',
-    throttle: 'Not recommended (seat damage)', dp: 'Very low (full port)', shutoff: 'Tight, soft seats', use: 'Isolation, fast on/off, gas and liquids' },
+  id: 'ball', name: 'Ball valve', kind: 'Two-piece, full bore, floating ball (ISO 17292)',
+  blurb: 'A solid ball with a full-size hole turns a quarter turn between two soft seats. Line pressure pushes the floating ball onto the downstream seat.',
+  facts: { ftf: '229 mm', motion: 'Quarter-turn (90°), wrench', travel: '90°', flow: 'Typically bidirectional',
+    throttle: 'Not recommended (seat damage)', dp: 'Very low (full bore)', shutoff: 'Tight, soft seats', use: 'Isolation, fast on/off, gas and liquids',
+    weight: '31 kg (L&T, flanged)',
+    lt: 'Bore 98 mm · centre to top of wrench E 235 mm · wrench 600 mm · torque 165 N·m · Cv 1970 · ISO 5211 F10 mounting pad' },
   steps: [
-    { n: 'Main body', t: 'The main piece of the split body, with one flange, the stem neck, and the body-joint flange.' },
-    { n: 'Stem from inside', t: 'The stem, with its thrust washer, goes in from inside the body. Its shoulder can\'t pass the neck, so pressure can\'t blow it out.' },
-    { n: 'First seat', t: 'A PTFE seat ring goes into the main body.' },
-    { n: 'Ball', t: 'The ball goes in turned to shut, so its slot drops over the tang on the stem.' },
-    { n: 'Second seat + gasket', t: 'The second seat sits against the ball, and a gasket goes on the body joint.' },
-    { n: 'End piece', t: 'The end piece (body connector) closes the body and the studs pull it up, squeezing both seats onto the ball.' },
-    { n: 'Packing + gland nut', t: 'Stem packing, held by the gland nut.' },
-    { n: 'Stop plate + lever', t: 'A stop plate limits the travel to 90°, and the lever goes on with its nut. Lever along the pipe means open.' },
-    { n: 'Operate', t: 'A quarter turn swings the bore in line with the pipe: full port, almost no pressure drop.' },
+    { n: 'Body (1)', t: 'The main body of the two-piece valve: one flange, the stem neck with its integral ISO 5211 F10 mounting pad, and the joint flange for the connector.' },
+    { n: 'Thrust seal + stem (6, 4)', t: 'Side-entry stem: it goes in from inside the body with its thrust seal. Its shoulder bears on a matching shoulder in the body, so line pressure can only push it tighter: blowout proof.' },
+    { n: 'Seat, body side (3)', t: 'A soft seat ring goes into the body. L&T seats carry pressure-relieving slots that vent the cavity to the upstream side when shut.' },
+    { n: 'Ball (2)', t: 'The mirror-finished solid stainless ball goes in turned to shut, so its slot drops over the tang on the stem.' },
+    { n: 'Seat + body seal (3, 5)', t: 'The second seat sits against the ball, and the graphite body seal goes on the body joint.' },
+    { n: 'Connector (1)', t: 'The connector closes the body; its studs pull it up and squeeze both seats onto the ball.' },
+    { n: 'Packing, springs, gland nut (7)', t: 'Stem packing rings, then Belleville springs under the gland nut to keep the packing loaded as it wears and expands.' },
+    { n: 'Stop plate + wrench', t: 'A stop plate limits the travel to 90°, and the 600 mm wrench goes on with its nut. Wrench along the pipe means open.' },
+    { n: 'Operate', t: 'A quarter turn (about 165 N·m to break out) swings the 98 mm bore in line with the pipe: full bore, almost no pressure drop.' },
   ],
-  view: { target: [0, 0.35, 0], dist: 10.5 },
+  view: { target: [1.4, 0.9, 0], dist: 15.5 },
   build() {
-    const L = 2.29;
+    const L = 2.29, BORE = 0.49;
     const fe = flangedEnds(L), [d0, r0, h0, d1, r1, h1] = [...fe.children];
-    const bodyHoles = ring(6, 0.88).map(([y, z]) => [y, z, 0.04]);
+    const jHoles = ring(6, 0.88).map(([y, z]) => [y, z, 0.04]);
+    const pad = [[0.36, 0.36], [0.36, -0.36], [-0.36, 0.36], [-0.36, -0.36]];                  // ISO 5211 F10, 102 mm PCD
     const body = group(d0, r0, h0,
-      glass(revX([[0.51, -1.0], [0.66, -1.0], [0.88, -0.6], [0.88, 0.45], [0.51, 0.45]])),
-      part(holedDisc('x', 1.0, 0.62, 0.33, 0.45, bodyHoles), M.steel, { edges: 25 }),
-      part(tubeY(0.2, 0.3, 0.72, 1.25), M.steel),
+      glass(revX([[BORE, -1.0], [0.66, -1.0], [0.88, -0.6], [0.88, 0.45], [BORE, 0.45]])),
+      part(holedDisc('x', 1.0, 0.62, 0.33, 0.45, jHoles), M.steel, { edges: 25 }),
+      part(tubeY(0.2, 0.3, 0.72, 1.75), M.steel),
+      part(rectFlangeY(0.6, 0.6, 0.12, 1.75, 1.85, 0.2, pad.map(([x, z]) => [x, z, 0.055])), M.steel, { edges: 25 }),
     );
-    const endp = group(d1, r1, h1,
-      glass(revX([[0.51, 0.465], [0.88, 0.465], [0.88, 0.6], [0.66, 1.0], [0.51, 1.0]])),
-      part(holedDisc('x', 1.0, 0.51, 0.465, 0.57, bodyHoles), M.steel, { edges: 25 }),
+    const conn = group(d1, r1, h1,
+      glass(revX([[BORE, 0.465], [0.88, 0.465], [0.88, 0.6], [0.66, 1.0], [BORE, 1.0]])),
+      part(holedDisc('x', 1.0, BORE, 0.465, 0.57, jHoles), M.steel, { edges: 25 }),
     );
-    const R = 0.62, xs = Math.sqrt(R * R - 0.51 * 0.51), arc = [];
+    const R = 0.62, xs = Math.sqrt(R * R - BORE * BORE), arc = [];
     for (let k = 0; k <= 24; k++) { const x = -xs + (2 * xs * k) / 24; arc.push([Math.sqrt(R * R - x * x), x]); }
-    const ballG = inner(part(revX([...arc, [0.51, xs], [0.51, -xs]]), M.alloy), part(box(0.1, 0.07, 0.32, 0, 0.58, 0), M.dark, { edges: false }));
-    const seat1 = part(tubeX(0.5, 0.6, -0.44, -0.36), M.ceramic), seat2 = part(tubeX(0.5, 0.6, 0.36, 0.44), M.ceramic);
-    const stem = inner(part(cylY(0.11, 0.6, 1.5, 20), M.valve), part(cylY(0.17, 0.6, 0.68, 24), M.valve), part(box(0.07, 0.08, 0.26, 0, 0.58, 0), M.valve), part(box(0.16, 0.1, 0.16, 0, 1.55, 0), M.valve));
-    const washer = part(tubeY(0.11, 0.17, 0.68, 0.71), M.ceramic, { edges: false });
-    const gasket = part(tubeX(0.62, 0.95, 0.45, 0.465), M.rubber, { edges: false });
+    const ballG = inner(part(revX([...arc, [BORE, xs], [BORE, -xs]]), M.ceramic), part(box(0.1, 0.07, 0.32, 0, 0.58, 0), M.dark, { edges: false }));
+    const slots = (x) => [part(box(0.02, 0.05, 0.06, x, 0.53, 0), M.dark, { edges: false }), part(box(0.02, 0.05, 0.06, x, -0.53, 0), M.dark, { edges: false })];
+    const seat1 = group(part(tubeX(0.46, 0.6, -0.44, -0.36), M.rubber), ...slots(-0.355));
+    const seat2 = group(part(tubeX(0.46, 0.6, 0.36, 0.44), M.rubber), ...slots(0.355));
+    const stem = inner(part(cylY(0.11, 0.6, 2.45, 20), M.valve), part(cylY(0.17, 0.6, 0.68, 24), M.valve), part(box(0.07, 0.08, 0.26, 0, 0.58, 0), M.valve), part(box(0.16, 0.1, 0.16, 0, 2.5, 0), M.valve));
+    const thrust = part(tubeY(0.11, 0.17, 0.68, 0.72), M.rubber, { edges: false });
+    const seal = part(tubeX(0.62, 0.95, 0.45, 0.465), M.rubber, { edges: false });
     const studs = studsX(6, 0.88, 0.28, 0.64, 0.04);
-    const pack = packing(0.11, 0.2, 1.0, 1.2, 3);
-    const glandNut = part(cylY(0.25, 1.25, 1.33, 6), M.dark, { edges: 20 });
-    const lever = inner(part(holedDisc('y', 0.3, 0.12, 1.34, 1.37), M.dark, { edges: 20 }), part(box(1.6, 0.06, 0.12, 0.7, 1.43, 0), M.dark), part(cylX(0.065, 1.15, 1.5).translate(0, 1.43, 0), toon(HUES.red), { edges: false }), part(cylY(0.09, 1.46, 1.53, 6), M.dark, { edges: 20 }));
-    const root = group(body, endp, ballG, seat1, seat2, stem, washer, gasket, studs, ...pack, glandNut, lever);
+    const pack = packing(0.11, 0.2, 1.45, 1.72, 3);
+    const glandNut = group(part(cylY(0.24, 1.85, 1.95, 6), M.dark, { edges: 20 }),
+      part(coneY(0.22, 0.13, 1.95, 1.99), M.valve), part(coneY(0.13, 0.22, 1.99, 2.03), M.valve));   // Belleville springs
+    const wrench = inner(part(holedDisc('y', 0.3, 0.12, 2.04, 2.07), M.dark, { edges: 20 }),
+      part(box(0.3, 0.18, 0.3, 0, 2.17, 0), M.dark), part(box(6.0, 0.08, 0.12, 2.7, 2.25, 0), M.dark),
+      part(cylX(0.07, 5.0, 5.7).translate(0, 2.25, 0), toon(HUES.red), { edges: false }), part(cylY(0.09, 2.29, 2.35, 6), M.dark, { edges: 20 }));
+    const root = group(body, conn, ballG, seat1, seat2, stem, thrust, seal, studs, ...pack, glandNut, wrench);
     const parts = [
       { obj: body, keys: [[0, [0, -2, 0]], [0.8, [0, 0, 0]]] },
       { obj: stem, keys: [[1, [0, -0.8, 0]], [1.3, [0, -0.8, 0]], [1.85, [0, 0, 0]]] },
-      { obj: washer, keys: [[1, [0, -0.8, 0]], [1.3, [0, -0.8, 0]], [1.85, [0, 0, 0]]] },
+      { obj: thrust, keys: [[1, [0, -0.8, 0]], [1.3, [0, -0.8, 0]], [1.85, [0, 0, 0]]] },
       { obj: seat1, keys: [[2, [1.8, 0, 0]], [2.8, [0, 0, 0]]] },
       { obj: ballG, keys: [[3, [2.0, 0, 0]], [3.9, [0, 0, 0]]] },
       { obj: seat2, keys: [[4, [1.4, 0, 0]], [4.6, [0, 0, 0]]] },
-      { obj: gasket, keys: [[4.3, [1.2, 0, 0]], [4.85, [0, 0, 0]]] },
-      { obj: endp, keys: [[5, [1.8, 0, 0]], [5.7, [0, 0, 0]]] },
+      { obj: seal, keys: [[4.3, [1.2, 0, 0]], [4.85, [0, 0, 0]]] },
+      { obj: conn, keys: [[5, [1.8, 0, 0]], [5.7, [0, 0, 0]]] },
       { obj: studs, keys: [[5.5, [0.9, 0, 0]], [5.95, [0, 0, 0]]] },
       ...pack.map((r, k) => ({ obj: r, keys: [[6 + k * 0.15, [0, 1.2, 0]], [6.5 + k * 0.15, [0, 0, 0]]] })),
       { obj: glandNut, keys: [[6.45, [0, 0.8, 0], 2], [6.95, [0, 0, 0], 0]] },
-      { obj: lever, keys: [[7, [0, 1.0, 0]], [7.85, [0, 0, 0]]] },
+      { obj: wrench, keys: [[7, [0, 1.0, 0]], [7.85, [0, 0, 0]]] },
     ];
     return {
       root, parts,
-      operate(o) { const r = -(1 - o) * Math.PI / 2; for (const g of [ballG, stem, lever]) g.userData.inner.rotation.y = r; },
+      operate(o) { const r = -(1 - o) * Math.PI / 2; for (const g of [ballG, stem, wrench]) g.userData.inner.rotation.y = r; },
       flow(o) {
         if (o < 0.12) return { paths: [], rate: 0 };
         const s = Math.min(1, (o - 0.12) / 0.6);
         return { paths: lanes((y, z) => [V(-1.9, y, z), V(-0.5, y, z), V(0, y * (0.5 + 0.5 * s), z * (0.5 + 0.5 * s)), V(0.5, y, z), V(1.9, y, z)], [-0.25, 0.2], [-0.25, 0.25]), rate: o ** 1.5 };
       },
-      readout(o) { return `ball ${Math.round(o * 90)}° of 90°${o > 0.97 ? ' · full port' : o < 0.03 ? ' · shut' : ''}`; },
+      readout(o) { return `ball ${Math.round(o * 90)}° of 90°${o > 0.97 ? ' · full bore' : o < 0.03 ? ' · shut' : ''}`; },
       labels: [
-        { name: 'Main body', obj: body, p: [-0.75, -0.6, 0.35] }, { name: 'Stem (blow-out proof)', obj: stem, p: [0, 1.0, 0.11] },
-        { name: 'Seats (PTFE)', obj: seat1, p: [-0.4, -0.55, 0.1] }, { name: 'Ball', obj: ballG, p: [0, 0.3, 0.52] },
-        { name: 'Body gasket', obj: gasket, p: [0.46, 0.8, 0.3] }, { name: 'End piece', obj: endp, p: [0.75, -0.6, 0.35] },
-        { name: 'Studs', obj: studs, p: [0.6, 0.6, 0.62] }, { name: 'Gland nut', obj: glandNut, p: [0.24, 1.29, 0] },
-        { name: 'Lever', obj: lever, p: [1.3, 1.43, 0] },
+        { name: 'Body + F10 pad (1)', obj: body, p: [-0.75, -0.6, 0.35] }, { name: 'Stem, blowout proof (4)', obj: stem, p: [0, 1.0, 0.11] },
+        { name: 'Seats (3)', obj: seat1, p: [-0.4, -0.55, 0.1] }, { name: 'Ball (2)', obj: ballG, p: [0, 0.3, 0.52] },
+        { name: 'Body seal (5)', obj: seal, p: [0.46, 0.8, 0.3] }, { name: 'Connector (1)', obj: conn, p: [0.75, -0.6, 0.35] },
+        { name: 'Studs', obj: studs, p: [0.6, 0.6, 0.62] }, { name: 'Gland nut + springs', obj: glandNut, p: [0.24, 1.9, 0] },
+        { name: 'Wrench, 600 mm', obj: wrench, p: [4.0, 2.25, 0.06] },
       ],
     };
   },
 };
 
 /* ============================== SWING CHECK ============================== */
+// L&T Valves swing check valve, Class 150, Fig. 713-8 (catalogue p. 14). Parts 01–12 plus hinge-pin covers.
 const check = {
-  id: 'check', name: 'Swing check valve', kind: 'Bolted cover, hinged disc',
+  id: 'check', name: 'Swing check valve', kind: 'Bolted cover, swing disc (BS 1868)',
   blurb: 'No handle. Forward flow swings the disc up off its seat; any reverse flow swings it shut.',
   facts: { ftf: '292 mm', motion: 'Self-acting: no operator', travel: 'Disc swings with the flow', flow: 'One way only: arrow on body',
-    throttle: 'No', dp: 'Low to moderate', shutoff: 'Against reverse flow', use: 'Stopping backflow at pump discharges' },
+    throttle: 'No', dp: 'Low to moderate', shutoff: 'Against reverse flow', use: 'Stopping backflow at pump discharges',
+    weight: '49 kg (L&T, flanged)',
+    lt: 'Centre to top of cover B 213 mm · hinge pin carried in the body, closed by hinge-pin covers · disc held to the hinge by nut and pin, free to rotate · seal-welded seat ring' },
   steps: [
-    { n: 'Body', t: 'The body with an inclined seat pocket and a bolted-cover opening on top.' },
-    { n: 'Seat ring', t: 'The seat ring goes in, slightly tilted so the disc closes under its own weight.' },
-    { n: 'Disc + hinge', t: 'The disc is fixed to the hinge arm with the disc nut. It can rock a little to seat square.' },
-    { n: 'Hinge pin', t: 'The hinge pin goes through the hanger lugs and the hinge, so the disc hangs from it and swings freely.' },
-    { n: 'Cover gasket', t: 'A new gasket goes on the cover flange.' },
-    { n: 'Lower the cover', t: 'Cover, hanger and disc go down together; the disc lands on the seat.' },
-    { n: 'Cover studs', t: 'Studs and nuts clamp the cover, tightened evenly in a cross pattern.' },
+    { n: 'Body (01)', t: 'A full-port body with no pockets from the inlet to the seat, roomy downstream so the disc can swing fully open.' },
+    { n: 'Body seat ring (02)', t: 'The hard-faced seat ring is seal-welded in, slightly tilted so the disc closes under its own weight.' },
+    { n: 'Disc onto hinge (03–07)', t: 'The disc and disc washer go on the hinge, held by the disc nut and locked by the disc nut pin. The disc stays free to rotate, which spreads the wear.' },
+    { n: 'Hinge into body (04)', t: 'The hinge and disc go in through the cover opening and the hinge eye lines up with the bosses in the body.' },
+    { n: 'Hinge pin (08)', t: 'The hinge pin goes in from the side, through the body boss and the hinge.' },
+    { n: 'Hinge-pin covers', t: 'Hinge-pin covers and their bolts close the pin bores on each side of the body.' },
+    { n: 'Gasket (09)', t: 'Spiral-wound gasket on the circular male-female cover joint.' },
+    { n: 'Cover (10)', t: 'The cover goes on, its spigot entering the body recess.' },
+    { n: 'Studs + nuts (11, 12)', t: 'B7 studs and 2H nuts clamp the cover (213 mm from the pipe centre to the top).' },
     { n: 'Operate', t: 'Turn on the flow: forward flow lifts the disc, reverse flow slams it shut. Use the arrows to reverse it.' },
   ],
-  view: { target: [0, 1.0, 0], dist: 12 },
+  view: { target: [0, 1.0, 0], dist: 13 },
   build() {
-    const L = 2.92, HB = 2.4, XP = -0.16, YP = 0.62;
+    const L = 2.92, HB = 2.4, XP = -0.2, YP = 0.75;
     const holes = ring(8, 0.88).map(([x, z]) => [x, z, 0.05]);
     const body = group(
       flangedEnds(L),
       glass(tubeX(0.51, 0.6, -1.2, -0.62)), glass(tubeX(0.51, 0.6, 0.62, 1.2)),
-      glass(revY([[0, -0.85], [0.5, -0.85], [0.85, -0.5], [0.85, 0.95], [0.75, 0.95], [0.75, -0.45], [0.45, -0.75], [0, -0.75]])),
-      part(holedDisc('y', 1.0, 0.75, 0.95, 1.07, holes), M.steel, { edges: 25 }),
+      glass(revY([[0, -0.85], [0.5, -0.85], [0.85, -0.5], [0.85, 1.6], [0.75, 1.6], [0.75, -0.45], [0.45, -0.75], [0, -0.75]])),
+      part(holedDisc('y', 1.0, 0.75, 1.6, 1.72, holes), M.steel, { edges: 25 }),
+      part(cylZ(0.13, 0.74, 0.95).translate(XP, YP, 0), M.steel), part(cylZ(0.13, -0.95, -0.74).translate(XP, YP, 0), M.steel),   // hinge-pin bosses
       flowArrow(0.9, 0, -0.58, 0.88),
     );
     const seat = part(tubeX(0.36, 0.5, -0.04, 0.04), M.valve); seat.rotation.z = -8 * D2R; seat.position.x = -0.25;
     const seatG = group(seat);
     const swing = new THREE.Group(); swing.position.set(XP, YP, 0); swing.rotation.z = -8 * D2R;
-    swing.add(part(box(0.07, 0.62, 0.14, 0.02, -0.31, 0), M.alloy));
-    swing.add(part(cylZ(0.06, -0.1, 0.1).translate(0.02, 0, 0), M.alloy));
-    swing.add(part(cylX(0.46, -0.05, 0.05).translate(-0.04, -0.62, 0), M.alloy));
-    swing.add(part(cylX(0.08, 0.05, 0.14, 6).translate(-0.04, -0.62, 0), M.dark, { edges: 20 }));
+    swing.add(part(box(0.07, 0.75, 0.14, 0.02, -0.375, 0), M.alloy));                                 // hinge arm
+    swing.add(part(cylZ(0.07, -0.13, 0.13).translate(0.02, 0, 0), M.alloy));                          // hinge eye
+    swing.add(part(cylX(0.46, -0.05, 0.05).translate(-0.04, -0.75, 0), M.alloy));                     // disc
+    swing.add(part(cylX(0.12, 0.05, 0.08).translate(-0.04, -0.75, 0), M.valve, { edges: false }));   // disc washer
+    swing.add(part(cylX(0.08, 0.08, 0.16, 6).translate(-0.04, -0.75, 0), M.dark, { edges: 20 }));    // disc nut
+    swing.add(part(cylY(0.015, -0.86, -0.64).translate(0.08, 0, 0), M.dark, { edges: false }));       // disc nut pin
     const discA = inner(swing);
-    const pin = part(cylZ(0.035, -0.45, 0.45).translate(XP, YP, 0), M.valve);
-    const cover = group(
-      part(holedDisc('y', 1.0, 0, 1.085, 1.2, holes), M.steel, { edges: 25 }), part(cylY(0.22, 1.2, 1.32), M.steel),
-      part(box(0.14, 0.5, 0.06, XP, 0.84, 0.3), M.steel), part(box(0.14, 0.5, 0.06, XP, 0.84, -0.3), M.steel),
-    );
-    const gasket = part(tubeY(0.75, 0.95, 1.07, 1.085), M.rubber, { edges: false });
-    const studs = studsY(8, 0.88, 0.98, 1.36, 0.045), nuts = nutsY(8, 0.88, 1.2, 0.09, 0.16);
-    const root = group(body, seatG, discA, pin, cover, gasket, studs, nuts);
+    const pin = part(cylZ(0.035, -0.95, 0.95).translate(XP, YP, 0), M.valve);
+    const pcover = (s) => group(part(cylZ(0.16, s > 0 ? 0.95 : -1.0, s > 0 ? 1.0 : -0.95).translate(XP, YP, 0), M.steel),
+      part(merge([-0.1, 0.1].map((dx) => cylZ(0.022, s > 0 ? 0.93 : -1.06, s > 0 ? 1.06 : -0.93, 8).translate(XP + dx, YP, 0))), M.dark, { edges: false }));
+    const pcA = pcover(1), pcB = pcover(-1);
+    const cover = group(part(holedDisc('y', 1.0, 0, 1.735, 1.95, holes), M.steel, { edges: 25 }), part(tubeY(0.68, 0.74, 1.66, 1.735), M.steel, { edges: 25 }));
+    const gasket = group(part(tubeY(0.75, 0.95, 1.72, 1.735), M.rubber, { edges: false }), part(tubeY(0.95, 0.99, 1.72, 1.735), M.steel, { edges: false }));
+    const studs = studsY(8, 0.88, 1.63, 2.13, 0.045), nuts = nutsY(8, 0.88, 1.95, 0.09, 0.16);
+    const root = group(body, seatG, discA, pin, pcA, pcB, cover, gasket, studs, nuts);
     const parts = [
       { obj: body, keys: [[0, [0, -2, 0]], [0.8, [0, 0, 0]]] },
-      { obj: seatG, keys: [[1, [0, 1.8, 0]], [1.85, [0, 0, 0]]] },
-      { obj: discA, keys: [[2, [0, HB + 1.4, 0]], [2.85, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
-      { obj: cover, keys: [[3, [0, HB + 1.6, 0]], [3.5, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
-      { obj: pin, keys: [[3.4, [0, HB, 1.3]], [3.95, [0, HB, 0]], [5, [0, HB, 0]], [5.9, [0, 0, 0]]] },
-      { obj: gasket, keys: [[4, [0, 1.2, 0]], [4.8, [0, 0, 0]]] },
-      { obj: studs, keys: [[6, [0, 0.8, 0]], [6.5, [0, 0, 0]]] },
-      { obj: nuts, keys: [[6.35, [0, 0.6, 0], 3], [6.9, [0, 0, 0], 0]] },
+      { obj: seatG, keys: [[1, [0, 2.2, 0]], [1.85, [0, 0, 0]]] },
+      { obj: discA, keys: [[2, [0, HB + 1.2, 0]], [2.85, [0, HB, 0]], [3, [0, HB, 0]], [3.9, [0, 0, 0]]] },
+      { obj: pin, keys: [[4, [0, 0, 1.6]], [4.85, [0, 0, 0]]] },
+      { obj: pcA, keys: [[5, [0, 0, 0.7]], [5.7, [0, 0, 0]]] },
+      { obj: pcB, keys: [[5.2, [0, 0, -0.7]], [5.9, [0, 0, 0]]] },
+      { obj: gasket, keys: [[6, [0, 1.2, 0]], [6.8, [0, 0, 0]]] },
+      { obj: cover, keys: [[7, [0, 1.5, 0]], [7.85, [0, 0, 0]]] },
+      { obj: studs, keys: [[8, [0, 0.9, 0]], [8.5, [0, 0, 0]]] },
+      { obj: nuts, keys: [[8.35, [0, 0.6, 0], 3], [8.9, [0, 0, 0], 0]] },
     ];
     const ang = (o, fwd) => (fwd ? 62 * smooth(0, 0.55, o) : 0);
     return {
@@ -496,10 +545,10 @@ const check = {
       },
       readout(o, fwd) { return fwd ? (o < 0.04 ? 'no flow · disc on its seat' : `disc lifted ${Math.round(ang(o, fwd))}° by forward flow`) : 'reverse flow · disc held shut'; },
       labels: [
-        { name: 'Body', obj: body, p: [-0.75, -0.55, 0.4] }, { name: 'Seat ring', obj: seatG, p: [-0.26, -0.45, 0.1] },
-        { name: 'Disc + hinge arm', obj: discA, p: [-0.2, -0.62, 0.2] }, { name: 'Hinge pin', obj: pin, p: [XP, YP, 0.45] },
-        { name: 'Cover + hanger', obj: cover, p: [0.6, 1.2, 0.6] }, { name: 'Cover gasket', obj: gasket, p: [0.95, 1.08, 0.2] },
-        { name: 'Studs + nuts', obj: nuts, p: [-0.62, 1.25, 0.62] },
+        { name: 'Body (01)', obj: body, p: [-0.75, -0.55, 0.4] }, { name: 'Body seat ring (02)', obj: seatG, p: [-0.26, -0.45, 0.1] },
+        { name: 'Disc + hinge (03–07)', obj: discA, p: [-0.2, -0.62, 0.2] }, { name: 'Hinge pin (08)', obj: pin, p: [XP, YP, 0.9] },
+        { name: 'Hinge-pin cover', obj: pcA, p: [XP, YP + 0.1, 1.0] }, { name: 'Gasket (09)', obj: gasket, p: [0.95, 1.73, 0.2] },
+        { name: 'Cover (10)', obj: cover, p: [0.6, 1.95, 0.6] }, { name: 'Studs + nuts (11, 12)', obj: nuts, p: [-0.62, 2.0, 0.62] },
       ],
     };
   },

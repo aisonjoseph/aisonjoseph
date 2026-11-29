@@ -87,7 +87,7 @@ function makeView(el, def, common) {
   return view;
 }
 const mainView = makeView($('stage'), byId[state.valve].def);
-const COMMON = { target: [0, 2.15, 0], dist: 14.5 };     // same scale in every compare panel
+const COMMON = { target: [0, 2.6, 0], dist: 17.5 };     // same scale in every compare panel
 const panels = {};
 
 // ---------- DOM: assemble mode ----------
@@ -102,7 +102,7 @@ function buildSteps() {
   $('tl').max = String(v.last * 100);
   $('ticks').innerHTML = v.def.steps.map((_, k) => `<i style="left:${(k / v.last) * 100}%"></i>`).join('');
   const f = v.def.facts;
-  $('facts').innerHTML = [['Type', v.def.kind], ['Face-to-face', `${f.ftf} (NPS 4 Class 150)`], ['Operation', f.motion], ['Travel', f.travel], ['Flow', f.flow], ['Throttling', f.throttle]]
+  $('facts').innerHTML = [['Type', v.def.kind], ['Face-to-face', `${f.ftf} (NPS 4 Class 150)`], ['Operation', f.motion], ['Travel', f.travel], ['Flow', f.flow], ['Throttling', f.throttle], ['Weight', f.weight], ...(f.lt ? [['L&T data', f.lt]] : [])]
     .map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
   $('vName').textContent = v.def.name; $('vBlurb').textContent = v.def.blurb;
   document.querySelectorAll('.vbtn').forEach((b) => b.classList.toggle('on', b.dataset.v === state.valve));
@@ -219,7 +219,7 @@ function buildCompare() {
   $('grid').innerHTML = ids.map((id) => `<section class="panel" data-v="${id}"><header><b>${esc(byId[id].def.name)}</b><span>${esc(byId[id].def.facts.motion.split(',')[0])}</span></header><div class="pview"></div><p class="pread"></p></section>`).join('');
   for (const k of Object.keys(panels)) { panels[k].controls.dispose(); delete panels[k]; }
   $('grid').querySelectorAll('.panel').forEach((el) => { const id = el.dataset.v; panels[id] = makeView(el.querySelector('.pview'), byId[id].def, COMMON); panels[id].read = el.querySelector('.pread'); });
-  const rows = [['Face-to-face, NPS 4 Cl 150', 'ftf'], ['Operation', 'motion'], ['Operator travel', 'travel'], ['Flow direction', 'flow'], ['Throttling', 'throttle'], ['Pressure drop, open', 'dp'], ['Shut-off', 'shutoff'], ['Typical use', 'use']];
+  const rows = [['Face-to-face, NPS 4 Cl 150', 'ftf'], ['Operation', 'motion'], ['Operator travel', 'travel'], ['Flow direction', 'flow'], ['Throttling', 'throttle'], ['Pressure drop, open', 'dp'], ['Shut-off', 'shutoff'], ['Weight, flanged', 'weight'], ['Typical use', 'use']];
   $('cmpTable').innerHTML = `<thead><tr><th>Typical</th>${ids.map((id) => `<th>${esc(byId[id].def.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(([lab, key]) => `<tr><th>${esc(lab)}</th>${ids.map((id) => `<td>${esc(byId[id].def.facts[key])}</td>`).join('')}</tr>`).join('')}</tbody>`;
 }
 
@@ -317,7 +317,10 @@ function frame(t) {
 const h = location.hash.replace('#', '');
 if (byId[h]) setValve(h);
 setMode(h === 'compare' ? 'compare' : 'assemble');
-autoAnchors(byId[state.valve]);
+// leader points need the final layout and camera: work them out once the page has settled and again when fonts arrive
+const reanchor = () => { for (const v of Object.values(byId)) v.anchored = false; if (state.mode === 'assemble') autoAnchors(byId[state.valve]); };
+requestAnimationFrame(() => requestAnimationFrame(reanchor));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(reanchor);
 updateFlowButtons();
 setPlaying(state.playing);
 requestAnimationFrame(frame);
