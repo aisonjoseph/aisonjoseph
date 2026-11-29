@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process Equipment in 3D</title>
+<meta name="description" content="Six interactive 3D explainers: TEMA AES and DEU exchangers, RTJ bolting, flanged valves, hot tapping and constant-load supports.">
+<link rel="artifact-thumbnail" href="thumbs/aes.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical library shown to colleagues, calm and exact
+   IDEA the drawing register of an engineering set: a cover sheet that indexes numbered drawings
+   PICTURE the six drawings themselves, each a live screenshot framed as a sheet with its title block
+   COLOUR drafting paper white, ink, one red accent from the drawings, blue for links
+   TYPE Instrument Serif display + Geist text, Geist Mono for drawing numbers
+   LAYOUT laptop: title and register summary across the top, a 3 by 2 sheet grid, then the register table; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#f8f9fb,#0f1319);--paper:light-dark(#ffffff,#161b23);--ink:light-dark(#161b26,#e8ecf2);--ink2:light-dark(#4a5263,#aab3c2);--ink3:light-dark(#7b8494,#7d8797);--rule:light-dark(#d5dbe4,#2a313c);--soft:light-dark(#e9edf3,#1d232c);--red:#e5482f;--blue:light-dark(#1f66c9,#7fb0f5);--grid:light-dark(rgba(70,110,160,.07),rgba(140,170,210,.06))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Geist","Helvetica Neue",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+header.top{padding-top:clamp(28px,5vw,64px);padding-bottom:clamp(20px,3vw,36px)}
+.head{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end;border-bottom:2px solid var(--ink);padding-bottom:28px}
+h1{font:400 clamp(40px,6vw,72px)/1.02 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{font-size:17px;color:var(--ink2);max-width:60ch;margin:18px 0 0}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule)}
+.facts div{padding:14px 12px 0 0}
+.facts b{display:block;font:400 clamp(34px,4vw,48px)/1 "Instrument Serif",Georgia,serif}
+.facts span{display:block;font-size:13.5px;color:var(--ink2);margin-top:6px}
+.sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-top:28px;padding-bottom:28px}
+.sheet{background:var(--paper);border:1px solid var(--ink);display:flex;flex-direction:column;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
+.sheet:hover,.sheet:focus-visible{transform:translateY(-3px);box-shadow:0 10px 0 -4px var(--soft),0 0 0 1px var(--ink);outline:none}
+.sheet .pic{aspect-ratio:4/3;overflow:hidden;border-bottom:1px solid var(--ink);background:#f8f9fb}
+.sheet .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+.tb{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--rule)}
+.tb .no{font-size:12.5px;padding:7px 10px;color:var(--ink2)}
+.tb .fig{font-size:12.5px;padding:7px 10px;border-left:1px solid var(--rule);color:var(--red);white-space:nowrap}
+.sheet h2{font:400 27px/1.1 "Instrument Serif",Georgia,serif;margin:12px 14px 6px;letter-spacing:-.01em}
+.sheet p{margin:0 14px;font-size:14.5px;color:var(--ink2)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 14px 14px}
+.tags span{font-size:12.5px;border:1px solid var(--rule);border-radius:999px;padding:2px 9px;color:var(--ink2)}
+.open{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--rule);padding:10px 14px;font-size:14px;font-weight:500}
+.open i{font-style:normal;color:var(--red)}
+.band{padding-top:clamp(24px,4vw,48px);padding-bottom:clamp(24px,4vw,48px)}
+h3{font:400 34px/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:70ch}
+.scroll{overflow-x:auto;border-top:2px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--paper)}
+th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--rule)}
+thead th{font-weight:500;color:var(--ink2);font-size:13px;background:var(--bg)}
+td.no{white-space:nowrap}
+td a{color:var(--blue);text-underline-offset:3px}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.notes h4{font:600 15px/1.3 "Geist",sans-serif;margin:0 0 6px}
+.notes p{margin:0;font-size:14.5px;color:var(--ink2)}
+footer{border-top:2px solid var(--ink);padding-top:18px;padding-bottom:40px;font-size:13.5px;color:var(--ink3);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+@media(max-width:980px){.sheets{grid-template-columns:repeat(2,minmax(0,1fr))}.head{grid-template-columns:1fr}.notes{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.sheets{grid-template-columns:1fr}.notes{grid-template-columns:1fr}table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--ink3);flex:none}}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}.sheet:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <div class="head">
+    <div>
+      <h1>Process equipment, taken apart in 3D</h1>
+      <p class="lede">Six interactive drawings of plant hardware you can play, step through, scrub and rotate: how two heat exchangers are assembled, how flanges and valves go together, how a line is hot tapped while it flows, and how a constant-load support carries a pipe as it grows.</p>
+    </div>
+    <div class="facts">
+      <div><b>6</b><span>interactive drawings</span></div>
+      <div><b>11</b><span>machines, joints and valves</span></div>
+      <div><b>15+</b><span>catalogues, standards and patents cited</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" aria-label="Drawings">
+    <div class="sheets" id="sheets"></div>
+  </section>
+
+  <section class="band wrap" aria-labelledby="reg">
+    <h3 id="reg">Drawing register</h3>
+    <p class="sub">What each drawing shows, what it is built from, and where its numbers come from. Anything not from a source is labelled illustrative on the page itself.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Drawing</th><th>Subject</th><th>What you can do</th><th>Sourced data</th><th>Standalone copy</th></tr></thead>
+        <tbody id="register"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="band wrap" aria-label="Notes">
+    <div class="notes">
+      <div><h4>How to use a drawing</h4><p>Press play or use the arrow keys to step. Drag the cycle chart at the bottom to scrub, drag the model to orbit, and switch labels or see-through parts on and off at the top.</p></div>
+      <div><h4>Sourced and illustrative</h4><p>Dimensions, procedures and limits come from the cited catalogues, standards and patents. Proportions not given there, and loads chosen for teaching, are marked illustrative on each page.</p></div>
+      <div><h4>Not for construction</h4><p>These are explainers. Check any number against the current standard, the manufacturer's certified drawing and your own procedures before using it on a job.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>Process equipment, taken apart in 3D · six interactive drawings</span>
+  <span>Drawn with three.js on the Inkworks drafting-sheet kit</span>
+</footer>
+
+<script>
+{
+  const DRAWINGS = [
+    { id: 'aes', no: 'HX-AES-003', fig: 'Fig. 03', title: 'TEMA AES heat exchanger', blurb: 'From bare tubesheet to a working unit: tube bundle, pulled into the E shell, split-ring floating head, then the A channel and covers.', tags: ['14 steps', 'Shell and tube flow'], todo: 'Play or step the build; watch shell-side and tube-side flow', src: 'TEMA type designations; length shortened', alt: 'https://claude.ai/artifact/FVE4H6toho4W193h6SQHCW' },
+    { id: 'deu', no: 'HX-DEU-004', fig: 'Fig. 04', title: 'TEMA DEU breech-lock exchanger', blurb: 'U-tube bundle in a shell with a forged channel, then the H-H screw-plug closure: partition box, diaphragm, compression rings and threaded lock ring.', tags: ['18 steps', 'H-H closure'], todo: 'Watch the lock ring screw in; see which bolts seat which gasket', src: 'US 4,750,554; US 2009/0133862; Struthers Wells brochure', alt: 'https://claude.ai/artifact/FCjmcHiYtPhZCcrx2271mz' },
+    { id: 'rtj', no: 'BJ-RTJ-005', fig: 'Fig. 05', title: 'RTJ bolted joint: torque vs tension', blurb: 'NPS 6 Class 900 ring joint made up by torque on the PCC-1 cross pattern, then by 50 % hydraulic tensioning, then pressurised.', tags: ['Per-stud loads', 'Ring stress'], todo: 'Compare stud scatter after torque and after tensioning; section and 5:1 detail', src: 'ASME B16.5 / B16.36 Cl 900; R45 ring; PCC-1 pattern; m and y factors', alt: 'https://claude.ai/artifact/XKz5AnhGyAS3eLDWc8Rcrw' },
+    { id: 'valves', no: 'VL-NPS4-006', fig: 'Fig. 06', title: 'Flanged valves, assembled and compared', blurb: 'Gate, globe, butterfly, plug, ball and swing check valves at NPS 4 Class 150, built part by part and compared side by side.', tags: ['6 valves', 'Compare mode'], todo: 'Assemble each valve; operate it; compare any set on one slider', src: 'L&T Valves catalogues; ASME B16.10 and B16.5', alt: 'https://claude.ai/artifact/GPauX8XrLT5K4DKfFH4aLg' },
+    { id: 'hottap', no: 'HT-2412-007', fig: 'Fig. 07', title: 'Hot tapping a live 24 in line', blurb: 'A 12-inch branch cut into a flowing 24-inch line: split tee, welds and NDT, tapping valve, machine, pilot and shell cutter, coupon out.', tags: ['17 steps', 'Line stays live'], todo: 'Follow the boring bar travel and cut progress through the tap', src: 'T.D. Williamson 1200 RC data; public hot-tap procedures', alt: '' },
+    { id: 'constant', no: 'PS-CLS-008', fig: 'Fig. 08', title: 'Constant-load spring support', blurb: 'A bell-crank constant support beside a variable spring on a hot pipe that rises as its riser grows; travel stops out after hydrotest.', tags: ['Temperature slider', 'MSS SP-58 limits'], todo: 'Raise the temperature and watch the variable spring pass the 25 % limit', src: 'MSS SP-58 limits; manufacturer installation guidance', alt: '' },
+  ];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('sheets').innerHTML = DRAWINGS.map((d) => `
+    <a class="sheet" href="${d.id}/index.html">
+      <div class="pic"><img src="thumbs/${d.id}.jpg" alt="${esc(d.title)}, 3D drawing" loading="lazy" width="760" height="680"></div>
+      <div class="tb"><span class="no mono">${esc(d.no)}</span><span class="fig mono">${esc(d.fig)}</span></div>
+      <h2>${esc(d.title)}</h2>
+      <p>${esc(d.blurb)}</p>
+      <div class="tags">${d.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="open"><span>Open drawing</span><i aria-hidden="true">&rarr;</i></div>
+    </a>`).join('');
+  document.getElementById('register').innerHTML = DRAWINGS.map((d) => `
+    <tr>
+      <td class="no mono" data-l="Drawing"><a href="${d.id}/index.html">${esc(d.no)}</a></td>
+      <td data-l="Subject">${esc(d.title)}</td>
+      <td data-l="What you can do">${esc(d.todo)}</td>
+      <td data-l="Sourced data">${esc(d.src)}</td>
+      <td data-l="Standalone">${d.alt ? `<a href="${esc(d.alt)}">Open</a>` : 'Here only'}</td>
+    </tr>`).join('');
+}
+</script>
+</body>
+</html>
