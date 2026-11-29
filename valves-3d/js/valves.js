@@ -42,7 +42,7 @@ const gate = {
     { n: 'Handwheel', t: 'The handwheel keys onto the yoke nut and a nut holds it. Turning it lifts the stem without the wheel rising.' },
     { n: 'Operate', t: 'Turn the handwheel: the stem rises, the wedge lifts clear of the bore. Use it fully open or fully shut.' },
   ],
-  view: { target: [0, 2.1, 0], dist: 14 },
+  view: { target: [0, 2.5, 0], dist: 16 },
   build() {
     const L = 2.29, HB = 2.6, LIFT = 1.12, TURNS = 13;
     const body = group(
@@ -59,22 +59,25 @@ const gate = {
     for (let k = 0; k < p.count; k++) p.setX(k, p.getX(k) * (0.18 + p.getY(k) * 0.0875) / 0.18);
     wg.computeVertexNormals();
     const wedge = inner(part(wg, M.alloy), part(box(0.18, 0.26, 0.22, 0, 0.62, 0), M.alloy));
-    const stem = inner(part(cylY(0.085, 0.62, 3.75, 24), M.valve), part(box(0.22, 0.07, 0.2, 0, 0.63, 0), M.valve), helixY(0.088, 2.6, 3.7, 14));
+    // the bonnet has a chamber the wedge rises into, so the stuffing box and yoke sit higher (D = 0.65)
+    const D = 0.65;
+    const stem = inner(part(cylY(0.085, 0.62, 3.75 + D, 24), M.valve), part(box(0.22, 0.07, 0.2, 0, 0.63, 0), M.valve), helixY(0.088, 2.6 + D, 3.7 + D, 14));
     const bonnet = group(
-      part(holedDisc('y', 1.0, 0.1, 1.085, 1.2, ring(8, 0.86).map(([x, z]) => [x, z, 0.05])), M.steel, { edges: 25 }),
-      part(revY([[0.1, 1.2], [0.36, 1.2], [0.3, 1.6], [0.3, 1.95], [0.2, 1.95], [0.2, 1.62], [0.1, 1.62]]), M.steel, { edges: 25 }),
-      part(box(0.12, 1.02, 0.18, -0.37, 2.45, 0), M.steel), part(box(0.12, 1.02, 0.18, 0.37, 2.45, 0), M.steel),
-      part(box(0.86, 0.08, 0.22, 0, 1.97, 0), M.steel), part(box(0.86, 0.1, 0.22, 0, 2.98, 0), M.steel),
-      part(holedDisc('y', 0.26, 0.12, 2.93, 3.06), M.steel),
+      part(holedDisc('y', 1.0, 0.64, 1.085, 1.2, ring(8, 0.86).map(([x, z]) => [x, z, 0.05])), M.steel, { edges: 25 }),
+      glass(revY([[0.62, 1.2], [0.72, 1.2], [0.72, 1.76], [0.36, 2.0], [0.28, 2.0], [0.62, 1.74]])),
+      part(revY([[0.1, 2.0], [0.34, 2.0], [0.3, 1.6 + D], [0.3, 1.95 + D], [0.2, 1.95 + D], [0.2, 1.62 + D], [0.1, 1.62 + D]]), M.steel, { edges: 25 }),
+      part(box(0.12, 1.02, 0.18, -0.37, 2.45 + D, 0), M.steel), part(box(0.12, 1.02, 0.18, 0.37, 2.45 + D, 0), M.steel),
+      part(box(0.86, 0.08, 0.22, 0, 1.97 + D, 0), M.steel), part(box(0.86, 0.1, 0.22, 0, 2.98 + D, 0), M.steel),
+      part(holedDisc('y', 0.26, 0.12, 2.93 + D, 3.06 + D), M.steel),
     );
     const gasket = part(tubeY(0.64, 0.92, 1.07, 1.085), M.rubber, { edges: false });
     const studs = studsY(8, 0.86, 0.98, 1.36, 0.045);
     const nuts = nutsY(8, 0.86, 1.2, 0.09, 0.16);
-    const pack = packing(0.09, 0.2, 1.62, 1.9, 4);
-    const gland = group(part(tubeY(0.09, 0.19, 1.9, 2.04), M.valve), part(holedDisc('y', 0.27, 0.09, 2.04, 2.1, [[0.2, 0, 0.03], [-0.2, 0, 0.03]]), M.valve),
-      nutsY(2, 0.2, 2.1, 0.06, 0.09, 0));
-    const ynut = inner(part(cylY(0.15, 3.06, 3.24, 6), M.dark, { edges: 20 }));
-    const wheel = inner(handwheel(0.6, 3.3), part(cylY(0.07, 3.36, 3.44, 6), M.dark, { edges: 20 }));
+    const pack = packing(0.09, 0.2, 1.62 + D, 1.9 + D, 4);
+    const gland = group(part(tubeY(0.09, 0.19, 1.9 + D, 2.04 + D), M.valve), part(holedDisc('y', 0.27, 0.09, 2.04 + D, 2.1 + D, [[0.2, 0, 0.03], [-0.2, 0, 0.03]]), M.valve),
+      nutsY(2, 0.2, 2.1 + D, 0.06, 0.09, 0));
+    const ynut = inner(part(cylY(0.15, 3.06 + D, 3.24 + D, 6), M.dark, { edges: 20 }));
+    const wheel = inner(handwheel(0.6, 3.3 + D), part(cylY(0.07, 3.36 + D, 3.44 + D, 6), M.dark, { edges: 20 }));
     const root = group(body, seats, wedge, stem, bonnet, gasket, studs, nuts, ...pack, gland, ynut, wheel);
     const parts = [
       { obj: body, keys: [[0, [0, -2, 0]], [0.8, [0, 0, 0]]] },
@@ -107,11 +110,11 @@ const gate = {
       readout(o) { return `stem ${Math.round(LIFT * o * 100)} mm up · ${(TURNS * o).toFixed(1)} of ${TURNS} turns`; },
       labels: [
         { name: 'Body', obj: body, p: [-0.7, -0.6, 0.4] }, { name: 'Seat rings', obj: seats, p: [0.24, -0.45, 0.1] },
-        { name: 'Wedge', obj: wedge, p: [0, 0.2, 0.3] }, { name: 'Stem', obj: stem, p: [0, 2.4, 0.08] },
-        { name: 'Bonnet + yoke', obj: bonnet, p: [0.37, 2.4, 0.09] }, { name: 'Bonnet gasket', obj: gasket, p: [0.9, 1.08, 0.2] },
-        { name: 'Studs + nuts', obj: nuts, p: [-0.6, 1.25, 0.6] }, { name: 'Packing', obj: pack[3], p: [0.19, 1.88, 0.05] },
-        { name: 'Gland', obj: gland, p: [0.27, 2.07, 0] }, { name: 'Yoke nut', obj: ynut, p: [0.14, 3.15, 0.05] },
-        { name: 'Handwheel', obj: wheel, p: [-0.55, 3.3, 0.2] },
+        { name: 'Wedge', obj: wedge, p: [0, 0.2, 0.3] }, { name: 'Stem', obj: stem, p: [0, 3.05, 0.08] },
+        { name: 'Bonnet + yoke', obj: bonnet, p: [0.37, 3.05, 0.09] }, { name: 'Bonnet gasket', obj: gasket, p: [0.9, 1.08, 0.2] },
+        { name: 'Studs + nuts', obj: nuts, p: [-0.6, 1.25, 0.6] }, { name: 'Packing', obj: pack[3], p: [0.19, 2.53, 0.05] },
+        { name: 'Gland', obj: gland, p: [0.27, 2.72, 0] }, { name: 'Yoke nut', obj: ynut, p: [0.14, 3.8, 0.05] },
+        { name: 'Handwheel', obj: wheel, p: [-0.55, 3.95, 0.2] },
       ],
     };
   },

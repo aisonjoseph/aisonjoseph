@@ -87,7 +87,7 @@ function makeView(el, def, common) {
   return view;
 }
 const mainView = makeView($('stage'), byId[state.valve].def);
-const COMMON = { target: [0, 1.35, 0], dist: 11 };     // same scale in every compare panel
+const COMMON = { target: [0, 2.15, 0], dist: 14.5 };     // same scale in every compare panel
 const panels = {};
 
 // ---------- DOM: assemble mode ----------
@@ -128,7 +128,7 @@ function placeLabels() {
     const vis = state.labels && l.obj.visible && l.obj.parent;
     d.style.opacity = 0; lines[k].style.opacity = 0; dots[k].style.opacity = 0;
     if (!vis) return;
-    l.obj.localToWorld(tmpV.set(...l.p)); tmpV.project(mainView.camera);
+    (l.obj.userData.inner || l.obj).localToWorld(tmpV.set(...l.p)); tmpV.project(mainView.camera);
     if (tmpV.z > 1) return;
     shown.push({ k, d, ax: (tmpV.x * 0.5 + 0.5) * W, ay: (-tmpV.y * 0.5 + 0.5) * H, hot: v.inst.parts.find((p) => p.obj === l.obj)?.keys[0][0] >= stepNow && v.inst.parts.find((p) => p.obj === l.obj)?.keys[0][0] < stepNow + 1 });
   });
@@ -185,19 +185,20 @@ function buildCompare() {
 }
 
 // ---------- actions ----------
+function setHash(h) { try { history.replaceState(null, '', h); } catch (e) { /* the viewer may refuse; the page works without it */ } }
 function setMode(m) {
   state.mode = m;
   document.body.dataset.mode = m;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.mode === m));
   if (m === 'compare') buildCompare();
-  history.replaceState(null, '', m === 'compare' ? '#compare' : `#${state.valve}`);
+  setHash(m === 'compare' ? '#compare' : `#${state.valve}`);
 }
 function setValve(id) {
   if (!byId[id]) return;
   state.valve = id; state.s = 0; state.open = 0; state.fwd = true; setPlaying(!reduce);
   mainView.fit(byId[id].def);
   buildSteps(); updateFlowButtons();
-  if (state.mode === 'assemble') history.replaceState(null, '', `#${id}`);
+  if (state.mode === 'assemble') setHash(`#${id}`);
 }
 function setStep(s) { state.s = Math.max(0, Math.min(byId[state.valve].last, s)); }
 function setPlaying(p) { state.playing = p; $('play').classList.toggle('paused', !p); $('play').setAttribute('aria-label', p ? 'Pause' : 'Play'); }
@@ -215,8 +216,9 @@ $('play').addEventListener('click', () => {
   if (state.s >= v.last - 1e-6) { state.opPlay = !state.opPlay; setPlaying(state.opPlay); return; }
   setPlaying(!state.playing);
 });
-$('prev').addEventListener('click', () => { setPlaying(false); setStep(Math.ceil(state.s - 1.05) - 0.05 < 0 ? 0 : Math.floor(state.s - 0.05) - 1 + 0.95); });
-$('next').addEventListener('click', () => { setPlaying(false); setStep(Math.floor(state.s + 0.05) + 1 + 0.95 > byId[state.valve].last ? byId[state.valve].last : Math.floor(state.s + 0.05) + 1 + 0.95); });
+const stepIdx = () => Math.max(0, Math.floor(state.s + 1e-6));
+$('prev').addEventListener('click', () => { setPlaying(false); setStep(Math.max(0, stepIdx() - 0.05)); });
+$('next').addEventListener('click', () => { setPlaying(false); const k = stepIdx(), last = byId[state.valve].last; setStep(k + 1 >= last ? last : k + 1.95); });
 $('tl').addEventListener('input', () => { setPlaying(false); setStep(+$('tl').value / 100); });
 $('openRange').addEventListener('input', () => { state.opPlay = false; setOpen(+$('openRange').value / 100); });
 document.querySelectorAll('[data-flow]').forEach((b) => b.addEventListener('click', () => setFlow(b.dataset.flow === 'fwd')));
@@ -255,7 +257,7 @@ function frame(t) {
     const v = byId[state.valve];
     if (state.playing && !state.opPlay) { state.s = Math.min(v.last, state.s + dt * 0.45); if (state.s >= v.last) { state.opPlay = !reduce; } }
     if (state.opPlay) { state.open = 0.5 - 0.5 * Math.cos((t / 1000) * 0.7); }
-    renderView(mainView, v, state.s, state.open, state.fwd, dt);
+    renderView(mainView, v, state.s, state.s >= v.last - 1e-6 ? state.open : 0, state.fwd, dt);   // shut while it is being built
     placeLabels(); updateStepPanel();
   } else {
     if (state.cmpPlay) { cmpT += dt; state.cmpOpen = 0.5 - 0.5 * Math.cos(cmpT * 0.7); }
