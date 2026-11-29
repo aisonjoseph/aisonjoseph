@@ -144,14 +144,15 @@ export function packing(ri, ro, y0, y1, n = 4) {
   const h = (y1 - y0) / n;
   return Array.from({ length: n }, (_, k) => part(tubeY(ri, ro, y0 + k * h + 0.004, y0 + (k + 1) * h - 0.004, 32), M.rubber, { edges: false }));
 }
-/** a flat arrow in the xz-plane above the body, pointing +x (flow direction cast on the body) */
-export function flowArrow(len = 0.8, y = 0, z = 0) {
+/** a flat red flow arrow standing in a vertical plane facing +z, pointing +x */
+export function flowArrow(len = 0.8, x = 0, y = 0, z = 0) {
   const s = new THREE.Shape();
-  const w = 0.07, hw = 0.16, hl = 0.22;
+  const w = 0.05, hw = 0.13, hl = 0.2;
   s.moveTo(-len / 2, -w); s.lineTo(len / 2 - hl, -w); s.lineTo(len / 2 - hl, -hw); s.lineTo(len / 2, 0); s.lineTo(len / 2 - hl, hw); s.lineTo(len / 2 - hl, w); s.lineTo(-len / 2, w); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y, z);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: false }).translate(x, y, z);
   return part(g, toon(HUES.red), { edges: false, outline: false });
 }
+export const cylZ = (r, z0, z1, seg = 24) => new THREE.CylinderGeometry(r, r, z1 - z0, seg).rotateX(Math.PI / 2).translate(0, 0, (z0 + z1) / 2);
 
 // ---------- flow particles ----------
 const dotTex = (() => {

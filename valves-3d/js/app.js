@@ -45,17 +45,18 @@ function poseAssembly(v, s) {
   for (const p of v.inst.parts) {
     const k = p.keys;
     p.obj.visible = s >= k[0][0];
-    let off = k[k.length - 1][1], spin = k[k.length - 1][2] || 0;
+    let off = k[k.length - 1][1], spin = k[k.length - 1][2] || 0, ry = k[k.length - 1][3] || 0;
     for (let i = 0; i < k.length - 1; i++) {
       if (s < k[i + 1][0]) {
         const u = smooth(k[i][0], k[i + 1][0], s);
         off = k[i][1].map((a, j) => a + (k[i + 1][1][j] - a) * u);
         spin = (k[i][2] || 0) + ((k[i + 1][2] || 0) - (k[i][2] || 0)) * u;
+        ry = (k[i][3] || 0) + ((k[i + 1][3] || 0) - (k[i][3] || 0)) * u;
         break;
       }
     }
     p.obj.position.set(off[0], off[1], off[2]);
-    p.obj.rotation.y = -spin * Math.PI * 2;
+    p.obj.rotation.y = -spin * Math.PI * 2 + ry * Math.PI / 180;
   }
 }
 function poseFlow(v, open, fwd, dt, show) {
@@ -86,7 +87,7 @@ function makeView(el, def, common) {
   return view;
 }
 const mainView = makeView($('stage'), byId[state.valve].def);
-const COMMON = { target: [0, 1.55, 0], dist: 12.5 };     // same scale in every compare panel
+const COMMON = { target: [0, 1.35, 0], dist: 11 };     // same scale in every compare panel
 const panels = {};
 
 // ---------- DOM: assemble mode ----------
