@@ -15,7 +15,7 @@
    ========================================================================= */
 import {
   THREE, M, HUES, D2R, part, glass, group, revY, revX, shellY, cylX, cylY, coneY, tubeX, tubeY, box, holedDisc, ring, merge,
-  helixY, flangedEnds, studsY, nutsY, studsX, handwheel, packing, flowArrow, toon, FL, clamp01, smooth, cylZ,
+  helixY, flangedEnds, studsY, nutsY, studsX, handwheel, packing, flowArrow, toon, FL, clamp01, smooth, cylZ, rectFlangeY, studsAt, nutsAt,
 } from './lib.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
@@ -45,11 +45,15 @@ const gate = {
   view: { target: [0, 2.5, 0], dist: 16 },
   build() {
     const L = 2.29, HB = 2.6, LIFT = 1.12, TURNS = 13;
+    // bonnet joint: a rounded-rectangle flange, narrow along the pipe so it clears the end flanges
+    // (their inner faces are 89 mm from the centre on this 229 mm valve), long across it
+    const GBF = { hx: 0.74, hz: 1.02, pts: [[-0.6, -0.84], [-0.6, -0.42], [-0.6, 0.42], [-0.6, 0.84], [0.6, -0.84], [0.6, -0.42], [0.6, 0.42], [0.6, 0.84]] };
+    GBF.holes = GBF.pts.map(([x, z]) => [x, z, 0.05]);
     const body = group(
       flangedEnds(L),
       glass(tubeX(0.51, 0.6, -1.0, -0.62)), glass(tubeX(0.51, 0.6, 0.62, 1.0)),
       glass(revY([[0, -0.86], [0.45, -0.86], [0.74, -0.6], [0.74, 0.95], [0.64, 0.95], [0.64, -0.5], [0.4, -0.74], [0, -0.74]])),
-      part(holedDisc('y', 1.0, 0.64, 0.95, 1.07, ring(8, 0.86).map(([x, z]) => [x, z, 0.05])), M.steel, { edges: 25 }),
+      part(rectFlangeY(GBF.hx, GBF.hz, 0.2, 0.95, 1.07, 0.64, GBF.holes), M.steel, { edges: 25 }),
     );
     const seatL = part(tubeX(0.38, 0.54, -0.04, 0.04), M.valve); seatL.rotation.z = 5 * D2R; seatL.position.x = -0.24;
     const seatR = part(tubeX(0.38, 0.54, -0.04, 0.04), M.valve); seatR.rotation.z = -5 * D2R; seatR.position.x = 0.24;
@@ -63,16 +67,16 @@ const gate = {
     const D = 0.65;
     const stem = inner(part(cylY(0.085, 0.62, 3.75 + D, 24), M.valve), part(box(0.22, 0.07, 0.2, 0, 0.63, 0), M.valve), helixY(0.088, 2.6 + D, 3.7 + D, 14));
     const bonnet = group(
-      part(holedDisc('y', 1.0, 0.64, 1.085, 1.2, ring(8, 0.86).map(([x, z]) => [x, z, 0.05])), M.steel, { edges: 25 }),
+      part(rectFlangeY(GBF.hx, GBF.hz, 0.2, 1.085, 1.2, 0.64, GBF.holes), M.steel, { edges: 25 }),
       glass(revY([[0.62, 1.2], [0.72, 1.2], [0.72, 1.76], [0.36, 2.0], [0.28, 2.0], [0.62, 1.74]])),
       part(revY([[0.1, 2.0], [0.34, 2.0], [0.3, 1.6 + D], [0.3, 1.95 + D], [0.2, 1.95 + D], [0.2, 1.62 + D], [0.1, 1.62 + D]]), M.steel, { edges: 25 }),
       part(box(0.12, 1.02, 0.18, -0.37, 2.45 + D, 0), M.steel), part(box(0.12, 1.02, 0.18, 0.37, 2.45 + D, 0), M.steel),
       part(box(0.86, 0.08, 0.22, 0, 1.97 + D, 0), M.steel), part(box(0.86, 0.1, 0.22, 0, 2.98 + D, 0), M.steel),
       part(holedDisc('y', 0.26, 0.12, 2.93 + D, 3.06 + D), M.steel),
     );
-    const gasket = part(tubeY(0.64, 0.92, 1.07, 1.085), M.rubber, { edges: false });
-    const studs = studsY(8, 0.86, 0.98, 1.36, 0.045);
-    const nuts = nutsY(8, 0.86, 1.2, 0.09, 0.16);
+    const gasket = part(rectFlangeY(GBF.hx - 0.05, GBF.hz - 0.05, 0.16, 1.07, 1.085, 0.64), M.rubber, { edges: false });
+    const studs = studsAt(GBF.pts, 0.98, 1.36, 0.045);
+    const nuts = nutsAt(GBF.pts, 1.2, 0.09, 0.16);
     const pack = packing(0.09, 0.2, 1.62 + D, 1.9 + D, 4);
     const gland = group(part(tubeY(0.09, 0.19, 1.9 + D, 2.04 + D), M.valve), part(holedDisc('y', 0.27, 0.09, 2.04 + D, 2.1 + D, [[0.2, 0, 0.03], [-0.2, 0, 0.03]]), M.valve),
       nutsY(2, 0.2, 2.1 + D, 0.06, 0.09, 0));
@@ -298,12 +302,14 @@ const plug = {
   view: { target: [0, 0.4, 0], dist: 10.5 },
   build() {
     const L = 2.29;
-    const holes6 = ring(6, 0.82).map(([x, z]) => [x, z, 0.04]);
+    // cover joint: rounded rectangle that stays inside the end flanges' inner faces (89 mm from centre)
+    const PCF = { hx: 0.84, hz: 1.05, pts: [[-0.5, -0.9], [0, -0.93], [0.5, -0.9], [-0.5, 0.9], [0, 0.93], [0.5, 0.9]] };
+    const holes6 = PCF.pts.map(([x, z]) => [x, z, 0.04]);
     const body = group(
       flangedEnds(L),
       glass(tubeX(0.51, 0.6, -1.0, -0.6)), glass(tubeX(0.51, 0.6, 0.6, 1.0)),
       glass(revY([[0, -0.95], [0.55, -0.95], [0.76, -0.75], [0.82, 0.85], [0.62, 0.85], [0.58, -0.8], [0, -0.8]])),
-      part(holedDisc('y', 0.95, 0.62, 0.85, 0.97, holes6), M.steel, { edges: 25 }),
+      part(rectFlangeY(PCF.hx, PCF.hz, 0.22, 0.85, 0.97, 0.62, holes6), M.steel, { edges: 25 }),
     );
     const sleeve = part(revY([[0.5, -0.76], [0.54, -0.76], [0.6, 0.76], [0.56, 0.76]]), M.ceramic, { edges: false });
     const rAt = (y) => 0.5 + (y + 0.76) * (0.06 / 1.52) - 0.012;
@@ -317,8 +323,8 @@ const plug = {
     );
     const plugG = inner(plugBody);
     const diaphragm = part(tubeY(0.1, 0.64, 0.76, 0.79), M.rubber, { edges: false });
-    const cap = part(holedDisc('y', 0.95, 0.1, 0.97, 1.07, holes6), M.steel, { edges: 25 });
-    const bolts = group(studsY(6, 0.82, 0.86, 1.16, 0.035), nutsY(6, 0.82, 1.07, 0.07, 0.12));
+    const cap = part(rectFlangeY(PCF.hx, PCF.hz, 0.22, 0.97, 1.07, 0.1, holes6), M.steel, { edges: 25 });
+    const bolts = group(studsAt(PCF.pts, 0.86, 1.16, 0.035), nutsAt(PCF.pts, 1.07, 0.07, 0.12));
     const collar = part(holedDisc('y', 0.24, 0.1, 1.08, 1.14, []), M.dark, { edges: 20 });
     const wrench = inner(part(box(1.5, 0.07, 0.12, 0.65, 1.24, 0), M.dark), part(cylX(0.06, 1.15, 1.42).translate(0, 1.24, 0), toon(HUES.red), { edges: false }));
     const root = group(body, sleeve, plugG, diaphragm, cap, bolts, collar, wrench);
