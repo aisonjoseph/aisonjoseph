@@ -233,7 +233,7 @@ const butterfly = {
     { n: 'Notch plate + lever', t: 'The notch plate and lever go on top. The lever sits across the pipe when shut and along it when open.' },
     { n: 'Operate', t: 'A quarter turn takes the disc from square across the bore to edge-on. Even fully open, the disc is still in the stream.' },
   ],
-  view: { target: [0, 0.6, 0], dist: 9 },
+  view: { target: [0, 0.55, 0], dist: 9, dir: [1.7, 0.6, 0.85] },   // looking along the pipe so the disc shows through the bore
   build() {
     const L = 1.27;
     const body = group(

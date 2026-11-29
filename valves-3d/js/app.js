@@ -77,7 +77,7 @@ function makeView(el, def, common) {
   const view = { el, camera, controls };
   view.fit = (d) => {
     const vw = common || d.view;
-    const dir = new THREE.Vector3(0.95, 0.5, 1.6).normalize();
+    const dir = new THREE.Vector3(...(vw.dir || [0.95, 0.5, 1.6])).normalize();
     controls.target.set(...vw.target);
     camera.position.copy(controls.target).addScaledVector(dir, vw.dist);
     controls.minDistance = vw.dist * 0.35; controls.maxDistance = vw.dist * 2.5;
@@ -125,10 +125,12 @@ function placeLabels() {
   const v = byId[state.valve], stepNow = Math.floor(state.s);
   const shown = [];
   labelEls.forEach(({ l, d }, k) => {
-    const vis = state.labels && l.obj.visible && l.obj.parent;
+    const startStep = Math.floor(v.inst.parts.find((q) => q.obj === l.obj)?.keys[0][0] ?? 0);
+    const vis = state.labels && l.obj.visible && l.obj.parent && (!l.hidden || stepNow === startStep);
     d.style.opacity = 0; lines[k].style.opacity = 0; dots[k].style.opacity = 0;
     if (!vis) return;
-    (l.obj.userData.inner || l.obj).localToWorld(tmpV.set(...l.p)); tmpV.project(mainView.camera);
+    const base = l.obj.userData.inner || l.obj;
+    base.localToWorld(l.local ? tmpV.copy(l.local) : tmpV.set(...l.p)); tmpV.project(mainView.camera);
     if (tmpV.z > 1) return;
     shown.push({ k, d, ax: (tmpV.x * 0.5 + 0.5) * W, ay: (-tmpV.y * 0.5 + 0.5) * H, hot: v.inst.parts.find((p) => p.obj === l.obj)?.keys[0][0] >= stepNow && v.inst.parts.find((p) => p.obj === l.obj)?.keys[0][0] < stepNow + 1 });
   });
@@ -166,6 +168,43 @@ function updateStepPanel() {
   $('openVal').textContent = `${Math.round(state.open * 100)} %`;
 }
 
+// ---------- label anchors ----------
+// Each label's leader should end on a visible point of its own part. From the starting view of the
+// assembled valve, take the part's vertices nearest the hand-placed hint and keep the first one the
+// camera can actually see (nothing solid in front of it); store it in the part's own frame so the
+// leader follows the part through assembly and operation.
+const isOwn = (o, root) => { while (o) { if (o === root) return true; o = o.parent; } return false; };
+function autoAnchors(v) {
+  if (v.anchored) return;
+  const r = $('stage').getBoundingClientRect(), cam = mainView.camera;
+  if (r.width < 2 || r.height < 2) return;
+  cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  poseAssembly(v, v.last); v.inst.operate(0, true); v.scene.updateMatrixWorld(true);
+  const solid = [];
+  v.scene.traverse((o) => { if (o.isMesh && o.material !== M.glass && o.material !== outlineMat) solid.push(o); });
+  const rc = new THREE.Raycaster(), dir = new THREE.Vector3();
+  for (const l of v.inst.labels) {
+    const base = l.obj.userData.inner || l.obj, hint = base.localToWorld(new THREE.Vector3(...l.p));
+    const cands = [];
+    l.obj.traverse((o) => {
+      if (!o.isMesh || o.material === outlineMat) return;
+      const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 160));
+      for (let i = 0; i < pos.count; i += step) cands.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+    });
+    cands.sort((a, b) => a.distanceToSquared(hint) - b.distanceToSquared(hint));
+    let best = null;
+    for (const c of cands) {
+      const d = c.distanceTo(cam.position);
+      rc.set(cam.position, dir.copy(c).sub(cam.position).normalize()); rc.far = d + 0.05;
+      const hit = rc.intersectObjects(solid, false)[0];
+      if (!hit || (hit.distance >= d - 0.03 && isOwn(hit.object, l.obj))) { best = c; break; }
+    }
+    l.local = base.worldToLocal((best || hint).clone());
+    l.hidden = !best;     // buried once assembled (packing, clamped gaskets): label only while it goes in
+  }
+  v.anchored = true;
+}
+
 // ---------- DOM: compare mode ----------
 function buildCompare() {
   $('chips').innerHTML = VALVES.map((v) => `<button class="chip${state.cmp.includes(v.id) ? ' on' : ''}" data-v="${v.id}" type="button" aria-pressed="${state.cmp.includes(v.id)}">${esc(v.name)}</button>`).join('');
@@ -191,12 +230,14 @@ function setMode(m) {
   document.body.dataset.mode = m;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.mode === m));
   if (m === 'compare') buildCompare();
+  else autoAnchors(byId[state.valve]);
   setHash(m === 'compare' ? '#compare' : `#${state.valve}`);
 }
 function setValve(id) {
   if (!byId[id]) return;
   state.valve = id; state.s = 0; state.open = 0; state.fwd = true; setPlaying(!reduce);
   mainView.fit(byId[id].def);
+  autoAnchors(byId[id]);
   buildSteps(); updateFlowButtons();
   if (state.mode === 'assemble') setHash(`#${id}`);
 }
@@ -238,7 +279,9 @@ function applyBody() { M.glass.opacity = state.body === 'glass' ? 0.2 : 0.9; M.g
 // ---------- loop ----------
 let lastT = performance.now(), cmpT = 0;
 function resize() { renderer.setSize(innerWidth, innerHeight, false); }
-addEventListener('resize', resize); resize();
+let anchorTimer = 0;
+addEventListener('resize', () => { resize(); clearTimeout(anchorTimer); anchorTimer = setTimeout(() => { for (const v of Object.values(byId)) v.anchored = false; if (state.mode === 'assemble') autoAnchors(byId[state.valve]); }, 250); });
+resize();
 function renderView(view, v, s, open, fwd, dt) {
   const r = view.el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
@@ -274,7 +317,8 @@ function frame(t) {
 const h = location.hash.replace('#', '');
 if (byId[h]) setValve(h);
 setMode(h === 'compare' ? 'compare' : 'assemble');
+autoAnchors(byId[state.valve]);
 updateFlowButtons();
 setPlaying(state.playing);
 requestAnimationFrame(frame);
-window.__app = { state, setMode, setValve, setStep, setOpen, setFlow, setPlaying, setCompare: (ids) => { state.cmp = ids.filter((i) => byId[i]); if (state.mode === 'compare') buildCompare(); }, byId };
+window.__app = { state, mainView, outlineMat, setMode, setValve, setStep, setOpen, setFlow, setPlaying, setCompare: (ids) => { state.cmp = ids.filter((i) => byId[i]); if (state.mode === 'compare') buildCompare(); }, byId };
