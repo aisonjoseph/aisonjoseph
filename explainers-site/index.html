@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Process Equipment in 3D</title>
-<meta name="description" content="Nine interactive 3D explainers: TEMA AES, AEU, AKT, AXL and DEU exchangers, RTJ bolting, flanged valves, hot tapping and constant-load supports.">
+<meta name="description" content="Eleven interactive 3D explainers: TEMA AES, AEU, AKT, AXL and DEU exchangers, RTJ bolting, flanged valves, hot tapping and constant-load supports.">
 <link rel="artifact-thumbnail" href="thumbs/aes.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,11 +72,11 @@ footer{border-top:2px solid var(--ink);padding-top:18px;padding-bottom:40px;font
   <div class="head">
     <div>
       <h1>Process equipment, taken apart in 3D</h1>
-      <p class="lede">Nine interactive drawings of plant hardware you can play, step through, scrub and rotate: how five types of heat exchanger are assembled, how flanges and valves go together, how a line is hot tapped while it flows, and how a constant-load support carries a pipe as it grows.</p>
+      <p class="lede">Eleven interactive drawings of plant hardware you can play, step through, scrub and rotate: how five types of heat exchanger and an air-fin cooler are assembled, how tubes are fixed in a tubesheet, how flanges and valves go together, how a line is hot tapped while it flows, and how a constant-load support carries a pipe as it grows.</p>
     </div>
     <div class="facts">
-      <div><b>9</b><span>interactive drawings</span></div>
-      <div><b>14</b><span>machines, joints and valves</span></div>
+      <div><b>11</b><span>interactive drawings</span></div>
+      <div><b>17</b><span>machines, joints and valves</span></div>
       <div><b>15+</b><span>catalogues, standards and patents cited</span></div>
     </div>
   </div>
@@ -108,7 +108,7 @@ footer{border-top:2px solid var(--ink);padding-top:18px;padding-bottom:40px;font
 </main>
 
 <footer class="wrap">
-  <span>Process equipment, taken apart in 3D · nine interactive drawings</span>
+  <span>Process equipment, taken apart in 3D · eleven interactive drawings</span>
   <span>Drawn with three.js on the Inkworks drafting-sheet kit</span>
 </footer>
 
@@ -119,6 +119,8 @@ footer{border-top:2px solid var(--ink);padding-top:18px;padding-bottom:40px;font
     { id: 'aeu', no: 'HX-AEU-009', fig: 'Fig. 09', title: 'TEMA AEU U-tube exchanger', blurb: 'U-tube bundle on one tubesheet, slid into an E shell with a welded rear head, then the A channel and cover bolted on.', tags: ['11 steps', 'Bends free to grow'], todo: 'Build the U-tube bundle and close the front head', src: 'TEMA type designations; proportions illustrative', alt: '' },
     { id: 'akt', no: 'HX-AKT-010', fig: 'Fig. 10', title: 'TEMA AKT kettle reboiler', blurb: 'Pull-through floating head bolted straight to the floating tubesheet, a kettle shell with vapour space and weir, then boiling.', tags: ['13 steps', 'Kettle + weir'], todo: 'Bolt the T head, pull the bundle in whole, fill to the weir and boil', src: 'TEMA type designations; proportions illustrative', alt: '' },
     { id: 'axl', no: 'HX-AXL-011', fig: 'Fig. 11', title: 'TEMA AXL cross-flow exchanger', blurb: 'Fixed tubesheets welded to a cross-flow shell, tubes expanded in place, shell-side hydrotest, then A and L channels.', tags: ['12 steps', 'Fixed tubesheets'], todo: 'Weld the tubesheets, push and expand tubes, close both heads', src: 'TEMA type designations; proportions illustrative', alt: '' },
+    { id: 'airfin', no: 'AC-HDR-012', fig: 'Fig. 12', title: 'Air-fin cooler: cover-plate and plug headers', blurb: 'A forced-draft bay built and run, with a removable cover-plate header beside a plug header, single plug or double plug.', tags: ['14 steps', 'Single / double plug'], todo: 'Switch the plug detail, watch the fan run, then open one plug or the whole cover', src: 'API 661 header types and plug rules (secondary sources)', alt: '' },
+    { id: 'tubejoint', no: 'TJ-3WAY-013', fig: 'Fig. 13', title: 'Tube-to-tubesheet joints', blurb: 'Three tubes in one tubesheet: expanded into two grooves, expanded and seal welded, and strength welded, with a live section drawing.', tags: ['9 steps', 'Section A-A'], todo: 'Watch the grooves, rolling and welds form in section', src: 'TEMA groove size; ASME UW-20 weld types (secondary sources)', alt: '' },
     { id: 'deu', no: 'HX-DEU-004', fig: 'Fig. 04', title: 'TEMA DEU breech-lock exchanger', blurb: 'U-tube bundle in a shell with a forged channel, then the H-H screw-plug closure: partition box, diaphragm, compression rings and threaded lock ring.', tags: ['18 steps', 'H-H closure'], todo: 'Watch the lock ring screw in; see which bolts seat which gasket', src: 'US 4,750,554; US 2009/0133862; Struthers Wells brochure', alt: 'https://claude.ai/artifact/FCjmcHiYtPhZCcrx2271mz' },
     { id: 'rtj', no: 'BJ-RTJ-005', fig: 'Fig. 05', title: 'RTJ bolted joint: torque vs tension', blurb: 'NPS 6 Class 900 ring joint made up by torque on the PCC-1 cross pattern, then by 50 % hydraulic tensioning, then pressurised.', tags: ['Per-stud loads', 'Ring stress'], todo: 'Compare stud scatter after torque and after tensioning; section and 5:1 detail', src: 'ASME B16.5 / B16.36 Cl 900; R45 ring; PCC-1 pattern; m and y factors', alt: 'https://claude.ai/artifact/XKz5AnhGyAS3eLDWc8Rcrw' },
     { id: 'valves', no: 'VL-NPS4-006', fig: 'Fig. 06', title: 'Flanged valves, assembled and compared', blurb: 'Gate, globe, butterfly, plug, ball and swing check valves at NPS 4 Class 150, built part by part and compared side by side.', tags: ['6 valves', 'Compare mode'], todo: 'Assemble each valve; operate it; compare any set on one slider', src: 'L&T Valves catalogues; ASME B16.10 and B16.5', alt: 'https://claude.ai/artifact/GPauX8XrLT5K4DKfFH4aLg' },
