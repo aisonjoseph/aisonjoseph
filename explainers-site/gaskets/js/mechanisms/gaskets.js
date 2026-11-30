@@ -233,7 +233,7 @@ const ALL_PHASES = [
   { name: 'Soft cut: ring (IBC)', nick: 'ring', list: 'Ring', short: 'RING', key: 'Soft cut · B16.21', color: HUES.grey,
     text: 'The same sheet cut as a ring that sits on the raised face, inside the bolt circle ("inside bolt circle", IBC). The studs centre it. Cheap and easy to fit, for lower pressures and temperatures.' },
   { name: 'Spiral wound', nick: 'spiral', list: 'SW', short: 'SPIRAL', key: 'Semi-metallic · B16.20', color: HUES.ochre,
-    text: 'A V-shaped metal strip wound with a soft filler between the turns, inside a solid inner ring and an outer centering ring. The winding springs back as the joint moves; the rings stop it being crushed and centre it on the studs. Switch the filler below.' },
+    text: 'A V-shaped metal strip wound with a soft filler between the turns, inside a solid inner ring and an outer centering ring. The winding springs back as the joint moves; the rings stop it being crushed and centre it on the studs. Switch the filler with the buttons above the section.' },
   { name: 'Kammprofile', nick: 'kamm', list: 'Kamm', short: 'KAMM', key: 'Semi-metallic · B16.20', color: HUES.ochre,
     text: 'A solid metal core with fine concentric grooves, faced with thin graphite. The bolt load presses the facing into the grooves, giving many small sealing rings at high stress. The rigid core does not blow out.' },
   { name: 'Corrugated metal', nick: 'corrugated', list: 'Corr', short: 'CORR', key: 'Semi-metallic · maker std', color: HUES.ochre,
@@ -269,9 +269,9 @@ export default {
   meta: {
     pageTitle: 'Gasket Types, Side by Side', fig: 'Fig. 14',
     caption: 'Flange gaskets · soft · spiral wound · kammprofile · jacketed · RTJ · NPS 8',
-    title: 'Six <em>gaskets</em>, each in the flange it is made for',
+    title: 'Flange <em>gaskets</em> · NPS 8',
     lede: 'NPS 8 flanges cut open, one gasket at a time: each gasket is first built on its own and shown in section, then fitted, bolted up and pressurised. Standards, sizes and metallurgy are listed for each; flange sizes are from B16.5, ring and spiral sizes from B16.20 and B16.21. Hubs, serrations, jackets and all compressed thicknesses are illustrative.',
-    titleBlock: { title: 'Gasket types', dwg: 'GK-TYPES-014', scale: 'NTS' }, alt: 'Interactive 3D cutaway of six flange gasket types between NPS 8 flanges', layout: 'sheet',
+    titleBlock: { title: 'Gasket types', dwg: 'GK-TYPES-014', scale: 'NTS' }, alt: 'Interactive 3D cutaway of six flange gasket types between NPS 8 flanges', layout: 'figure',
   },
   cycle: CYC, start: 2 * SLOT + 20,
   phases: PHASES,
@@ -282,8 +282,7 @@ export default {
   gauge: { max: 40, minor: 1, major: 10, label: 'COMPRESSION · %', unit: '%', value: (s) => { const p = s.phi[0], k = slotOf(p), g = GK[k]; return 100 * (g.G0 - gapOf(k, p - k * SLOT)) / g.G0; }, readout: (v) => v.toFixed(0) },
   plot: { label: 'Gasket stress at bolt-up, rising to its Table 2-5.1 y value (MPa)', x: (phi) => phi / CYC, y: (phi) => stressOf(phi), yUnit: 'MPa', xTicks: ['soft', 'semi-metallic', 'metallic'], yMin: 140 },
   chart: { label: 'Gaskets', note: 'Drag to scrub. Each gasket is built on its own and shown in section, then fitted between its flanges, bolted up and pressurised.', markers: GK.flatMap((_, k) => [28, 40, 60, 76].map((a) => ({ at: k * SLOT + a, kind: 'tick' }))) },
-  layers: [{ key: 'section', label: 'Detail + data', on: true }],
-  view: { target: [0, -5.5, 0], dir: [1.0, 0.62, 1.2], radius: 17, radiusFigure: 17, radiusCompact: 21, minDist: 10, maxDist: 220, box: [[-28, -24, -28], [28, 12, 28]] },
+  view: { target: [0, -4.0, 0], dir: [1.0, 0.62, 1.2], radius: 17, radiusFigure: 17, radiusCompact: 21, minDist: 10, maxDist: 220, box: [[-28, -24, -28], [28, 12, 28]] },
   compactCallouts: [1, 2, 3, 4, 6],
 
   build(kit, { state }) {
@@ -383,29 +382,33 @@ export default {
     }
     gk[swK].items.filter((it) => it.filler).forEach((it) => { it.obj.visible = false; });
 
-    // ---------- 2D panel: detail section + data ----------
-    const inset = document.createElement('div');
-    inset.style.cssText = 'position:absolute;z-index:4;background:rgba(248,249,251,.97);border:1px solid #161b26;font:11px/1.35 "Geist Mono",monospace;color:#161b26;pointer-events:none;width:760px';
-    document.getElementById('stage')?.appendChild(inset);
-    const chipCss = 'pointer-events:auto;cursor:pointer;border:1px solid #161b26;border-radius:999px;padding:2px 7px;font:500 10.5px/1.2 "Geist",system-ui,sans-serif;background:#fff;color:#161b26';
-    const chipOn = 'background:#161b26;color:#f8f9fb';
-    inset.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 8px;border-bottom:1px solid #cfd6e0" data-row="gk"></div>
-      <div style="display:flex"><svg width="330" height="236" viewBox="0 0 330 236" data-svg style="flex:none;border-right:1px solid #cfd6e0"></svg><div data-info style="padding:6px 9px;font:11px/1.38 'Geist',system-ui,sans-serif;color:#2b3242;max-height:236px;overflow:auto"></div></div>`;
-    const rowGk = inset.querySelector('[data-row=gk]'), svg = inset.querySelector('[data-svg]'), info = inset.querySelector('[data-info]');
-    PHASES.forEach((p, k) => { const b = document.createElement('button'); b.textContent = p.list; b.dataset.k = k; b.style.cssText = chipCss; b.addEventListener('click', () => { window.__sheet?.jumpTo(k * SLOT + 92, 0); }); rowGk.appendChild(b); });
-    const fillRow = document.createElement('span'); fillRow.style.cssText = 'display:flex;gap:4px;margin-left:auto;align-items:center';
-    fillRow.innerHTML = '<span style="font-size:10px;color:#4a5263">FILLER</span>';
-    Object.entries(FILLERS).forEach(([fk, F]) => { const b = document.createElement('button'); b.textContent = F.name.split(' ')[0].replace('Flexible', 'Graphite'); b.dataset.f = fk; b.style.cssText = chipCss; b.addEventListener('click', () => { state.mech.filler = fk; lastKey = ''; }); fillRow.appendChild(b); });
-    rowGk.appendChild(fillRow);
+    // ---------- right-hand data card, gasket tabs and scrub bar (figure layout) ----------
+    const panel = document.createElement('aside'); panel.id = 'gkpanel';
+    panel.innerHTML = `<div class="gk-fill" data-fill><span>Filler</span></div>
+      <div class="gk-sec"><svg viewBox="0 0 520 220" data-svg preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div data-info class="gk-info"></div>`;
+    document.body.appendChild(panel);
+    const svg = panel.querySelector('[data-svg]'), info = panel.querySelector('[data-info]'), fillRow = panel.querySelector('[data-fill]');
+    const tabs = document.createElement('div'); tabs.className = 'gk-tabs'; tabs.setAttribute('role', 'tablist');
+    PHASES.forEach((p, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.list; b.dataset.k = k; b.title = p.name; b.addEventListener('click', () => { window.__sheet?.jumpTo(k * SLOT + 92, 0); }); tabs.appendChild(b); });
+    (document.querySelector('.fig-head .status') || panel).appendChild(tabs);
+    Object.entries(FILLERS).forEach(([fk, F]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = F.name.split(' ')[0].replace('Flexible', 'Graphite'); b.dataset.f = fk; b.addEventListener('click', () => { state.mech.filler = fk; lastKey = ''; }); fillRow.appendChild(b); });
+    const scrub = document.createElement('div'); scrub.className = 'gk-scrub';
+    scrub.innerHTML = `<span data-step></span><input type="range" min="0" max="${CYC - 0.01}" step="0.1" aria-label="Scrub through the gaskets">`;
+    const stepEl = scrub.querySelector('[data-step]'), range = scrub.querySelector('input');
+    let dragging = false;
+    range.addEventListener('input', () => { dragging = true; window.__sheet?.setPlaying(false); state.theta = Number(range.value); });
+    range.addEventListener('change', () => { dragging = false; });
+    (document.querySelector('.fig-foot') || panel).appendChild(scrub);
 
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     function drawPanel(k, u) {
       const g = GK[k], f = FL[g.fl], gap = gapOf(k, u), c = boltC(u);
-      [...rowGk.querySelectorAll('button[data-k]')].forEach((b) => { b.style.cssText = chipCss + (Number(b.dataset.k) === k ? ';' + chipOn : ''); });
+      [...tabs.querySelectorAll('button')].forEach((b) => { const on = Number(b.dataset.k) === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       fillRow.style.display = g.fillers ? 'flex' : 'none';
-      [...fillRow.querySelectorAll('button')].forEach((b) => { b.style.cssText = chipCss + (b.dataset.f === state.mech.filler ? ';' + chipOn : ''); });
+      [...fillRow.querySelectorAll('button')].forEach((b) => b.classList.toggle('on', b.dataset.f === state.mech.filler));
       // section detail: r across, y up; true proportions
-      const [r0, r1] = g.sec, W = 330, H = 236, padT = 22, padB = 26;
+      const [r0, r1] = g.sec, W = 520, H = 220, padT = 24, padB = 26;
       const ys = g.comps.flatMap((cp) => cp.pts.map((p) => p[1])), need = Math.max(g.G0, Math.max(...ys) - Math.min(...ys)) + 0.7;
       const K = Math.min((W - 24) / (r1 - r0), (H - padT - padB) / need);
       const yLo = gap / 2 - (H - padT - padB) / K / 2;
@@ -425,19 +428,14 @@ export default {
       out += '</g>';
       if (!alone) out += `<line x1="${X(BORE_R)}" y1="${padT}" x2="${X(BORE_R)}" y2="${H - padB}" stroke="#8a93a3" stroke-dasharray="5 3"/>`;
       const mm = (v) => (v * 10).toFixed(1);
-      out += `<text x="8" y="14" font-size="10.5" font-weight="600">${alone ? 'GASKET ALONE' : 'IN THE JOINT'} · HALF SECTION · ${(K / 37.8).toFixed(1)}:1 ON SCREEN</text>`;
-      out += `<text x="8" y="${H - 9}" font-size="10" fill="#4a5263">${alone ? `as made: ${mm(madeT(g))} mm thick` : `face gap ${mm(g.G0)} → ${mm(gap)} mm`} · bore ← · → OD</text>`;
+      out += `<text x="8" y="14" font-size="12" font-weight="600">${alone ? 'GASKET ALONE' : 'IN THE JOINT'} · HALF SECTION · ${(K / 37.8).toFixed(1)}:1 ON SCREEN</text>`;
+      out += `<text x="8" y="${H - 9}" font-size="11.5" fill="#4a5263">${alone ? `as made: ${mm(madeT(g))} mm thick` : `face gap ${mm(g.G0)} → ${mm(gap)} mm`} · bore ← · → OD</text>`;
       svg.innerHTML = out;
-      const fillerBlock = g.fillers ? `<div style="margin:3px 0 4px;padding:4px 6px;background:#eef2f7;border-left:3px solid #d98e04"><b>${esc(filler.name)} filler · ${esc(filler.temp)}.</b> ${esc(filler.note)}</div>` : '';
+      const fillerBlock = g.fillers ? `<p class="gk-note"><b>${esc(filler.name)} filler · ${esc(filler.temp)}.</b> ${esc(filler.note)}</p>` : '';
       const yTxt = g.y ? `m ${g.m}, y ${g.y.toFixed(0)} MPa${g.yNote ? ` (${esc(g.yNote)})` : ''}` : `${esc(g.yNote)}`;
-      info.innerHTML = `<div style="font:600 12.5px/1.25 'Geist',sans-serif;margin-bottom:3px">${esc(PHASES[k].name)} <span style="font:500 10.5px 'Geist Mono',monospace;color:#4a5263">· ${esc(g.std)}</span></div>
-        <div><b>Flange:</b> NPS 8 ${esc(f.cls)}</div>
-        <div><b>Sizes:</b> ${esc(g.size)}</div>
-        <div><b>Metallurgy:</b> ${esc(g.metal)}</div>
-        ${fillerBlock}
-        <div><b>Temperature:</b> ${esc(g.temp)}</div>
-        <div><b>ASME VIII-1 Table 2-5.1:</b> ${yTxt}</div>
-        <div><b>Where used:</b> ${esc(g.use)}</div>`;
+      const row = (t, v) => `<tr><th>${t}</th><td>${v}</td></tr>`;
+      info.innerHTML = `<h2>${esc(PHASES[k].name)}</h2><p class="gk-lead">${esc(PHASES[k].text)}</p>${fillerBlock}
+        <table>${row('Standard', esc(g.std))}${row('Flange', `NPS 8 ${esc(f.cls)}`)}${row('Sizes', esc(g.size))}${row('Metallurgy', esc(g.metal))}${row('Temperature', esc(g.temp))}${row('m, y', `${yTxt}<br><small>ASME VIII-1 Table 2-5.1 (non-mandatory)</small>`)}${row('Where used', esc(g.use))}</table>`;
     }
 
     // ---------- pose ----------
@@ -484,20 +482,8 @@ export default {
       });
       const key = `${k}|${Math.round(u * 2)}|${state.mech.filler}`;
       if (key !== lastKey) { lastKey = key; drawPanel(k, u); }
-      // pin the panel to the free area under the model
-      const st = document.getElementById('stage').getBoundingClientRect();
-      const lp = document.querySelector('.phase-panel')?.getBoundingClientRect(), rp = document.querySelector('.instr-panel')?.getBoundingClientRect(), cp = document.querySelector('.chart-panel')?.getBoundingClientRect();
-      const stageEl = document.getElementById('stage');
-      if (innerWidth < 700) {
-        if (inset.parentNode === stageEl) { stageEl.after(inset); inset.style.cssText += ';position:relative;left:auto;bottom:auto;transform:none;width:auto;margin:8px;pointer-events:auto'; inset.children[1].style.flexDirection = 'column'; svg.setAttribute('width', '100%'); svg.style.borderRight = '0'; info.style.maxHeight = 'none'; }
-        return;
-      }
-      if (inset.parentNode !== stageEl) { stageEl.appendChild(inset); inset.style.position = 'absolute'; inset.style.width = '760px'; inset.style.margin = '0'; inset.style.pointerEvents = 'none'; inset.children[1].style.flexDirection = 'row'; svg.setAttribute('width', '330'); svg.style.borderRight = '1px solid #cfd6e0'; info.style.maxHeight = '236px'; }
-      const narrow = innerWidth < 960, PW = 762;
-      const L = !narrow && lp?.width ? lp.right + 12 : 8, R = !narrow && rp?.width ? rp.left - 12 : innerWidth - 8, B = !narrow && cp?.height ? cp.top - 10 : st.bottom - 8;
-      const sc = Math.min(1, (R - L) / PW);
-      inset.style.transformOrigin = 'left bottom'; inset.style.transform = `scale(${sc.toFixed(3)})`;
-      inset.style.left = `${Math.round(L + Math.max(0, (R - L - PW * sc) / 2) - st.left)}px`; inset.style.bottom = `${Math.round(st.bottom - B)}px`;
+      stepEl.textContent = `${PHASES[k].list} · step ${stepIdx(u) + 1} of ${STEPS.length}: ${STEPS[stepIdx(u)]}`;
+      if (!dragging) range.value = String(phi);
     }
 
     const hide = (v) => { kit.camera.getWorldDirection(tmp); return v.copy(kit.camera.position).addScaledVector(tmp, -1); };
@@ -508,7 +494,6 @@ export default {
     const has = (name) => (v) => { const { g, u } = cur(); const c = g.comps.find((x) => x.name === name); if (!c) return hide(v); const rs = c.pts.map((p) => p[0]); return onCut(v, (Math.min(...rs) + Math.max(...rs)) / 2, gasketY(g, u)); };
     return {
       root, pose,
-      setLayer(key, on) { if (key === 'section') inset.style.display = on ? '' : 'none'; },
       callouts: [
         { n: 1, name: 'Lower flange', at: (v) => { const { f, u } = cur(); if (u < 47) return hide(v); return onCut(v, f.Ro - 1.2, -(f.rf + f.T) * 0.5); } },
         { n: 2, name: 'Upper flange', at: (v) => { const { f, u, k } = cur(); if (u < 47) return hide(v); return onCut(v, f.Ro - 1.2, gapOf(k, u) + 5 * (1 - smooth(60, 70, u)) + (f.rf + f.T) * 0.5); } },
