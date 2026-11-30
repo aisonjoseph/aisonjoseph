@@ -27,23 +27,25 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- flanges (B16.5 NPS 8; thickness and hub drawn approximately) ----------
 const FL = {
-  '150FF': { cls: 'Class 150 flat face', Ro: 17.15, T: 2.84, BC: 14.92, n: 8, bd: 1.905, face: 'FF', rf: 0 },
-  '150RF': { cls: 'Class 150 raised face', Ro: 17.15, T: 2.84, BC: 14.92, n: 8, bd: 1.905, face: 'RF', rf: 0.16 },
-  '300RF': { cls: 'Class 300 raised face', Ro: 19.05, T: 4.13, BC: 16.51, n: 12, bd: 2.22, face: 'RF', rf: 0.16 },
-  '1500RTJ': { cls: 'Class 1500 ring joint', Ro: 27.62, T: 9.21, BC: 23.5, n: 12, bd: 4.13, face: 'RTJ', rf: 0 },
-  LENS: { cls: 'Lens flange (illustrative)', Ro: 24.0, T: 7.0, BC: 20.0, n: 12, bd: 3.3, face: 'LENS', rf: 0 },
+  '150FF': { cls: 'Class 150 flat face', Ro: 17.15, T: 2.84, BC: 14.92, n: 8, bd: 1.905, hd: 2.22, face: 'FF', rf: 0 },
+  '150RF': { cls: 'Class 150 raised face', Ro: 17.15, T: 2.84, BC: 14.92, n: 8, bd: 1.905, hd: 2.22, face: 'RF', rf: 0.16 },
+  '300RF': { cls: 'Class 300 raised face', Ro: 19.05, T: 4.13, BC: 16.51, n: 12, bd: 2.22, hd: 2.54, face: 'RF', rf: 0.16 },
+  '1500RTJ': { cls: 'Class 1500 ring joint', Ro: 27.62, T: 9.21, BC: 23.5, n: 12, bd: 4.13, hd: 4.45, face: 'RTJ', rf: 0 },
+  LENS: { cls: 'Lens flange (illustrative)', Ro: 24.0, T: 7.0, BC: 20.0, n: 12, bd: 3.3, hd: 3.6, face: 'LENS', rf: 0 },
 };
 const RF_R = 13.495;                             // raised face 269.9 mm dia
 const GRV = { P: 13.494, w: 1.667, d: 1.113 };  // R50 groove: pitch dia 269.88, width 16.67, depth 11.13
 const SEAT = { Rs: 12.3, hs: 2.4 };             // lens seat cone (illustrative)
 
-function flangeProfile(f) {
+// Ro = f.Ro for the full section; a smaller Ro gives the turned part inside the drilled ring
+const drillR = (f) => f.BC - f.hd / 2 - 0.6;
+function flangeProfile(f, Ro = f.Ro) {
   const yb = -(f.rf + f.T), L = f.T * 1.1 + 1.2, hubR = PIPE_R + Math.max(1.6, f.T * 0.32);
-  const p = [[BORE_R, yb - L - 3], [PIPE_R, yb - L - 3], [PIPE_R, yb - L], [hubR, yb], [f.Ro, yb]];
-  if (f.face === 'RF') p.push([f.Ro, -f.rf], [RF_R, -f.rf], [RF_R, 0], [BORE_R, 0]);
-  else if (f.face === 'FF') p.push([f.Ro, 0], [BORE_R, 0]);
-  else if (f.face === 'RTJ') { const { P, w, d } = GRV; p.push([f.Ro, 0], [P + w / 2, 0], [P + w / 2 - d * TAN23, -d], [P - w / 2 + d * TAN23, -d], [P - w / 2, 0], [BORE_R, 0]); }
-  else p.push([f.Ro, 0], [SEAT.Rs, 0], [BORE_R, -SEAT.hs]);
+  const p = [[BORE_R, yb - L - 3], [PIPE_R, yb - L - 3], [PIPE_R, yb - L], [hubR, yb], [Ro, yb]];
+  if (f.face === 'RF') p.push([Ro, -f.rf], [RF_R, -f.rf], [RF_R, 0], [BORE_R, 0]);
+  else if (f.face === 'FF') p.push([Ro, 0], [BORE_R, 0]);
+  else if (f.face === 'RTJ') { const { P, w, d } = GRV; p.push([Ro, 0], [P + w / 2, 0], [P + w / 2 - d * TAN23, -d], [P - w / 2 + d * TAN23, -d], [P - w / 2, 0], [BORE_R, 0]); }
+  else p.push([Ro, 0], [SEAT.Rs, 0], [BORE_R, -SEAT.hs]);
   return p;
 }
 
@@ -110,9 +112,9 @@ function gaskets() {
   // 0 full face
   G.push({
     key: 'ff', fl: '150FF', fam: 0, G0: 0.3, G1: 0.25, y: 11.0, yNote: 'illustrative', m: '2.00', std: 'ASME B16.21',
-    comps: [{ pts: rect(PIPE_R, FL['150FF'].Ro, 0.3), col: COL.fibre, at: sq(0, 0.3, 0, 0.25), name: 'sheet' }],
+    comps: [{ pts: rect(PIPE_R, FL['150FF'].Ro, 0.3), col: COL.fibre, at: sq(0, 0.3, 0, 0.25), name: 'sheet', drill: '150FF' }],
     sec: [PIPE_R - 0.9, PIPE_R + 1.4],
-    size: 'NPS ½ to 24 (B16.5), larger to B16.47 · 3 mm shown (1.5 mm also common) · ID 219, OD = flange OD 343 mm, with bolt holes',
+    size: 'NPS ½ to 24 (B16.5), larger to B16.47 · 3 mm shown (1.5 mm also common) · ID 219, OD = flange OD 343 mm, 8 bolt holes 22 mm on a 298.5 mm circle',
     metal: 'Compressed non-asbestos fibre (aramid or glass fibre in NBR binder), PTFE (filled or expanded), flexible graphite (often on a 316 tanged insert), or rubber for water service',
     temp: 'Fibre about −40 to 250 °C (pressure × temperature limit) · PTFE to 260 °C · graphite to 454 °C in air',
     use: 'Flat-face flanges: cast iron, ductile iron, FRP and Class 125/150 water and utility lines, where a raised-face gasket would let the flange bend and crack',
@@ -314,13 +316,38 @@ export default {
       return g;
     }
 
+    // a flat ring (cut away like the rest) with the bolt holes drilled through it, y from 0 to t
+    const capMatTop = new THREE.MeshBasicMaterial({ map: tex, side: DS, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    function drilled(r0, r1, t, f, hex, hatch) {
+      const sp = (r, a) => new THREE.Vector2(r * Math.sin(a), -r * Math.cos(a));   // lathe angle -> shape xy (world z = -shape y)
+      const sh = new THREE.Shape(), N = 96;
+      for (let i = 0; i <= N; i++) { const v = sp(r1, PH0 + PLEN * i / N); i ? sh.lineTo(v.x, v.y) : sh.moveTo(v.x, v.y); }
+      for (let i = N; i >= 0; i--) { const v = sp(r0, PH0 + PLEN * i / N); sh.lineTo(v.x, v.y); }
+      for (let i = 0; i < f.n; i++) {
+        const a = (i + 0.5) / f.n * Math.PI * 2;
+        if (Math.sin(a) > 0.05 && Math.cos(a) > 0.05) continue;     // in the cut-away quadrant
+        const c = sp(f.BC, a), h = new THREE.Path(); h.absarc(c.x, c.y, f.hd / 2, 0, Math.PI * 2, true); sh.holes.push(h);
+      }
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 24 }).rotateX(-Math.PI / 2);
+      const g = new THREE.Group();
+      g.add(part(geo, mat(hex), { edges: 30, outline: false }));
+      if (hatch) {
+        const rectS = new THREE.Shape([new THREE.Vector2(r0, 0), new THREE.Vector2(r1, 0), new THREE.Vector2(r1, t), new THREE.Vector2(r0, t)]);
+        g.add(new THREE.Mesh(new THREE.ShapeGeometry(rectS), capMatTop), new THREE.Mesh(new THREE.ShapeGeometry(rectS).rotateY(-Math.PI / 2), capMatTop));
+      }
+      return g;
+    }
+
     // ---------- flange sets ----------
     const sets = {};
     for (const [id, f] of Object.entries(FL)) {
       if (!GK.some((g) => g.fl === id)) continue;
-      const prof = flangeProfile(f);
+      const Rd = drillR(f), prof = flangeProfile(f, Rd);
       const lower = revolve(prof, '#c3ccd8', { hatch: true, edges: 25 });
       const upper = revolve(prof, '#c3ccd8', { hatch: true, flip: true, edges: 25 });
+      // the drilled outer ring of each flange, from the back face to the flange face
+      const ringL = drilled(Rd - 0.01, f.Ro, f.T, f, '#c3ccd8', true); ringL.position.y = -(f.rf + f.T); lower.add(ringL);
+      const ringU = drilled(Rd - 0.01, f.Ro, f.T, f, '#c3ccd8', true); ringU.position.y = f.rf; upper.add(ringU);
       const nutH = f.bd * 0.95, nutR = f.bd * 0.92;
       const studs = new THREE.Group(), nutsUp = new THREE.Group(), nutsDn = new THREE.Group();
       const studLen = 2 * (f.rf + f.T) + 2.6 + 2 * nutH + 0.8;
@@ -342,7 +369,7 @@ export default {
       const grp = new THREE.Group(); root.add(grp);
       const items = g.comps.map((c, i) => {
         const filler = c.col === 'FILLER';
-        const obj = revolve(c.pts, filler ? FILLERS.graphite.col : c.col, { edges: 35 });
+        const obj = c.drill ? drilled(PIPE_R, FL[c.drill].Ro, 0.3, FL[c.drill], c.col, false) : revolve(c.pts, filler ? FILLERS.graphite.col : c.col, { edges: 35 });
         grp.add(obj);
         return { c, obj, filler, i };
       });
