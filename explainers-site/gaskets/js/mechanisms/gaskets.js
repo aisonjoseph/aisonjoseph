@@ -1,11 +1,13 @@
 /* =========================================================================
-   Mechanism: nine gaskets, one after another, each fitted into the NPS 8
+   Mechanism: six gaskets, one after another, each fitted into the NPS 8
    flange pair it is made for, cut away so the section shows:
      soft cut full-face (Cl 150 FF) and ring (Cl 150 RF)      ASME B16.21
      spiral wound, kammprofile (Cl 300 RF)                    ASME B16.20
      corrugated, double-jacketed (Cl 300 RF)                  not in B16.20
      RTJ R oval and R octagonal (Cl 1500 RTJ, R50)            ASME B16.20
      lens ring (lens flange, illustrative)                    DIN 2696
+   Shown (KEEP below): full face, ring, spiral wound, kammprofile, double-
+   jacketed, R octagonal. Corrugated, R oval and lens stay defined.
    Each gasket's slot of 100 degrees: build it (0-28), set it on the lower
    face (30-48), close the upper flange (50-62), studs and nuts (62-70),
    bolt-up compresses it (70-88), pressurised (88-100).
@@ -97,7 +99,7 @@ const FILLERS = {
   therm: { name: 'Thermiculite (vermiculite)', col: COL.therm, temp: 'about −200 to 982 °C (maker data)', note: 'Chemically exfoliated vermiculite. Keeps sealing far above the graphite oxidation limit and is fire-safe: the usual pick for hot oxidising service such as flue gas or reformer lines.' },
 };
 
-// ---------- the nine gaskets ----------
+// ---------- the gaskets (corrugated, R oval and lens are defined but not shown) ----------
 // comps: { pts, col, at(c, g) -> [y, sy] }   c = bolt-up progress 0..1, g = face gap
 const sq = (y0, t0, y1, t1) => (c) => [lerp(y0, y1, c), lerp(t0, t1, c) / t0];
 const mid = (t) => (c, g) => [(g - t) / 2, 1];
@@ -220,9 +222,10 @@ function gaskets() {
   });
   return G;
 }
-const GK = gaskets();
+const KEEP = ['ff', 'ibc', 'sw', 'kamm', 'dj', 'oct'];
+const ALL = gaskets();
 
-const PHASES = [
+const ALL_PHASES = [
   { name: 'Soft cut: full face', nick: 'full face', list: 'FF', short: 'FULL FACE', key: 'Soft cut · B16.21', color: HUES.grey,
     text: 'A sheet gasket cut to the full flange OD, with bolt holes, for flat-face flanges. The whole face carries the bolt load, so a brittle cast-iron or FRP flange is not bent over a raised face. Compressed fibre, PTFE or graphite sheet; sizes to ASME B16.21.' },
   { name: 'Soft cut: ring (IBC)', nick: 'ring', list: 'Ring', short: 'RING', key: 'Soft cut · B16.21', color: HUES.grey,
@@ -238,17 +241,24 @@ const PHASES = [
   { name: 'Ring joint: R oval', nick: 'oval', list: 'Oval', short: 'OVAL', key: 'Metallic · B16.20', color: HUES.blue,
     text: 'A solid soft-metal ring that sits in a groove machined in both flanges. Bolting forces the ring into the 23° groove walls, which it deforms plastically to seal. The flange faces never touch.' },
   { name: 'Ring joint: R octagonal', nick: 'octagonal', list: 'Oct', short: 'OCT', key: 'Metallic · B16.20', color: HUES.blue,
-    text: 'Same groove, but the ring has flat 23° faces that bear on the groove walls over a band, not a line. It seals more reliably than the oval and is the usual choice today for flat-bottom grooves.' },
+    text: 'A solid soft-metal ring in a groove machined in both flanges. Its flat 23° faces bear on the groove walls over a band and deform plastically to seal; the flange faces never touch. It replaced the older oval ring for flat-bottom grooves.' },
   { name: 'Lens ring', nick: 'lens', list: 'Lens', short: 'LENS', key: 'Metallic · DIN 2696', color: HUES.blue,
     text: 'A metal ring with spherical faces that seat on cones machined in the flange bores. The joint makes a line seal, centres itself and keeps the bore smooth. Used on very high pressure lines in DIN practice.' },
 ];
+const IDX = KEEP.map((k) => ALL.findIndex((g) => g.key === k));
+const GK = IDX.map((i) => ALL[i]);
+const PHASES = IDX.map((i) => ALL_PHASES[i]);
 
 const SLOT = 100, CYC = SLOT * GK.length;
 const slotOf = (phi) => Math.min(GK.length - 1, Math.max(0, Math.floor(phi / SLOT)));
-const STEPS = ['Build the gasket', 'Set on the lower face', 'Close the upper flange', 'Studs and nuts', 'Bolt up', 'Pressurised'];
-const STEP_AT = [0, 30, 50, 62, 70, 88];
+const STEPS = ['Build the gasket', 'Gasket cross section', 'Bring in the flanges', 'Set on the lower face', 'Close the upper flange', 'Studs and nuts', 'Bolt up', 'Pressurised'];
+const STEP_AT = [0, 28, 40, 50, 60, 70, 76, 90];
+// gasket height in the scene: centred on the view target while it is built alone, then lifted over the flange and set down
+const gYoff = (u) => (u < 50 ? lerp(-1.5, 3.2, smooth(40, 48, u)) : 3.2 * (1 - smooth(50, 60, u)));
+const flIn = (u) => smooth(40, 50, u);
+const madeT = (g) => { const ys = g.comps.flatMap((c) => c.pts.map((p) => p[1])); return Math.max(...ys) - Math.min(...ys); };
 const stepIdx = (u) => { let k = 0; STEP_AT.forEach((a, i) => { if (u >= a) k = i; }); return k; };
-const boltC = (u) => smooth(70, 88, u);
+const boltC = (u) => smooth(76, 90, u);
 const gapOf = (k, u) => { const g = GK[k]; return lerp(g.G0, g.G1, boltC(u)); };
 const stressOf = (phi) => { const k = slotOf(phi), u = phi - k * SLOT; return (GK[k].y || 0) * boltC(u); };
 
@@ -256,10 +266,10 @@ export default {
   id: 'gaskets',
   meta: {
     pageTitle: 'Gasket Types, Side by Side', fig: 'Fig. 14',
-    caption: 'Flange gaskets · soft · spiral wound · kammprofile · corrugated · jacketed · RTJ · lens · NPS 8',
-    title: 'Nine <em>gaskets</em>, each in the flange it is made for',
-    lede: 'NPS 8 flanges cut open, one gasket at a time: built, seated, bolted up and pressurised. Standards, sizes and metallurgy are listed for each; flange sizes are from B16.5, ring and spiral sizes from B16.20 and B16.21. Hubs, serrations, corrugations, jackets, the lens seat and all compressed thicknesses are illustrative.',
-    titleBlock: { title: 'Gasket types', dwg: 'GK-TYPES-014', scale: 'NTS' }, alt: 'Interactive 3D cutaway of nine flange gasket types between NPS 8 flanges', layout: 'sheet',
+    caption: 'Flange gaskets · soft · spiral wound · kammprofile · jacketed · RTJ · NPS 8',
+    title: 'Six <em>gaskets</em>, each in the flange it is made for',
+    lede: 'NPS 8 flanges cut open, one gasket at a time: each gasket is first built on its own and shown in section, then fitted, bolted up and pressurised. Standards, sizes and metallurgy are listed for each; flange sizes are from B16.5, ring and spiral sizes from B16.20 and B16.21. Hubs, serrations, jackets and all compressed thicknesses are illustrative.',
+    titleBlock: { title: 'Gasket types', dwg: 'GK-TYPES-014', scale: 'NTS' }, alt: 'Interactive 3D cutaway of six flange gasket types between NPS 8 flanges', layout: 'sheet',
   },
   cycle: CYC, start: 2 * SLOT + 20,
   phases: PHASES,
@@ -269,7 +279,7 @@ export default {
   speeds: [4, 2, 1], speed: 2,
   gauge: { max: 40, minor: 1, major: 10, label: 'COMPRESSION · %', unit: '%', value: (s) => { const p = s.phi[0], k = slotOf(p), g = GK[k]; return 100 * (g.G0 - gapOf(k, p - k * SLOT)) / g.G0; }, readout: (v) => v.toFixed(0) },
   plot: { label: 'Gasket stress at bolt-up, rising to its Table 2-5.1 y value (MPa)', x: (phi) => phi / CYC, y: (phi) => stressOf(phi), yUnit: 'MPa', xTicks: ['soft', 'semi-metallic', 'metallic'], yMin: 140 },
-  chart: { label: 'Gaskets', note: 'Drag to scrub. Each gasket is built, seated, bolted up and pressurised in turn.', markers: GK.flatMap((_, k) => [30, 50, 70].map((a) => ({ at: k * SLOT + a, kind: 'tick' }))) },
+  chart: { label: 'Gaskets', note: 'Drag to scrub. Each gasket is built on its own and shown in section, then fitted between its flanges, bolted up and pressurised.', markers: GK.flatMap((_, k) => [28, 40, 60, 76].map((a) => ({ at: k * SLOT + a, kind: 'tick' }))) },
   layers: [{ key: 'section', label: 'Detail + data', on: true }],
   view: { target: [0, -5.5, 0], dir: [1.0, 0.62, 1.2], radius: 17, radiusFigure: 17, radiusCompact: 21, minDist: 10, maxDist: 220, box: [[-28, -24, -28], [28, 12, 28]] },
   compactCallouts: [1, 2, 3, 4, 6],
@@ -307,6 +317,7 @@ export default {
     // ---------- flange sets ----------
     const sets = {};
     for (const [id, f] of Object.entries(FL)) {
+      if (!GK.some((g) => g.fl === id)) continue;
       const prof = flangeProfile(f);
       const lower = revolve(prof, '#c3ccd8', { hatch: true, edges: 25 });
       const upper = revolve(prof, '#c3ccd8', { hatch: true, flip: true, edges: 25 });
@@ -375,20 +386,20 @@ export default {
       const poly = (pts, fill, stroke = '#161b26') => `<path d="M${pts.map(([r, y]) => `${X(r).toFixed(1)} ${Y(y).toFixed(1)}`).join('L')}Z" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
       const prof = flangeProfile(f);
       let out = `<defs><pattern id="gkh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8a93a3"/></pattern><clipPath id="gkc"><rect x="0" y="${padT}" width="${W}" height="${H - padT - padB}"/></clipPath></defs><g clip-path="url(#gkc)">`;
-      out += poly(prof, 'url(#gkh)');
-      out += poly(prof.map(([r, y]) => [r, gap - y]), 'url(#gkh)');
+      const alone = u < 50;
+      if (!alone) { out += poly(prof, 'url(#gkh)'); out += poly(prof.map(([r, y]) => [r, gap - y]), 'url(#gkh)'); }
       const filler = FILLERS[state.mech.filler];
       for (const comp of g.comps) {
         const [y0, sy] = comp.at(c, gap);
         const col = comp.col === 'FILLER' ? filler.col : comp.col;
         out += poly(comp.pts.map(([r, y]) => [r, y0 + y * sy]), col);
       }
-      if (u >= 88) out += `<rect x="0" y="${padT}" width="${Math.max(0, X(BORE_R))}" height="${H - padT - padB}" fill="#8dbcf2" opacity=".35"/>`;
+      if (u >= 90) out += `<rect x="0" y="${padT}" width="${Math.max(0, X(BORE_R))}" height="${H - padT - padB}" fill="#8dbcf2" opacity=".35"/>`;
       out += '</g>';
-      out += `<line x1="${X(BORE_R)}" y1="${padT}" x2="${X(BORE_R)}" y2="${H - padB}" stroke="#8a93a3" stroke-dasharray="5 3"/>`;
+      if (!alone) out += `<line x1="${X(BORE_R)}" y1="${padT}" x2="${X(BORE_R)}" y2="${H - padB}" stroke="#8a93a3" stroke-dasharray="5 3"/>`;
       const mm = (v) => (v * 10).toFixed(1);
-      out += `<text x="8" y="14" font-size="10.5" font-weight="600">DETAIL · HALF SECTION · ${(K / 37.8).toFixed(1)}:1 ON SCREEN</text>`;
-      out += `<text x="8" y="${H - 9}" font-size="10" fill="#4a5263">face gap ${mm(g.G0)} → ${mm(gap)} mm · bore ← · → OD</text>`;
+      out += `<text x="8" y="14" font-size="10.5" font-weight="600">${alone ? 'GASKET ALONE' : 'IN THE JOINT'} · HALF SECTION · ${(K / 37.8).toFixed(1)}:1 ON SCREEN</text>`;
+      out += `<text x="8" y="${H - 9}" font-size="10" fill="#4a5263">${alone ? `as made: ${mm(madeT(g))} mm thick` : `face gap ${mm(g.G0)} → ${mm(gap)} mm`} · bore ← · → OD</text>`;
       svg.innerHTML = out;
       const fillerBlock = g.fillers ? `<div style="margin:3px 0 4px;padding:4px 6px;background:#eef2f7;border-left:3px solid #d98e04"><b>${esc(filler.name)} filler · ${esc(filler.temp)}.</b> ${esc(filler.note)}</div>` : '';
       const yTxt = g.y ? `m ${g.m}, y ${g.y.toFixed(0)} MPa${g.yNote ? ` (${esc(g.yNote)})` : ''}` : `${esc(g.yNote)}`;
@@ -408,27 +419,28 @@ export default {
     let zoom = 1;
     function pose(theta, dt) {
       const phi = state.phi[0], k = slotOf(phi), u = phi - k * SLOT, g = GK[k];
-      const zt = { '150FF': 1.1, '150RF': 1.1, '300RF': 1.0, '1500RTJ': 0.56, LENS: 0.64 }[g.fl];
+      const zF = { '150FF': 1.1, '150RF': 1.1, '300RF': 1.0, '1500RTJ': 0.56, LENS: 0.64 }[g.fl];
+      const zA = 1.0 * 19.05 / Math.max(...g.comps.flatMap((cp) => cp.pts.map((p) => p[0])));
+      const zt = u < 42 ? zA : zF;
       zoom += (zt - zoom) * Math.min(1, (dt || 0.016) * 4);
       if (Math.abs(kit.camera.zoom - zoom) > 1e-4) { kit.camera.zoom = zoom; kit.camera.updateProjectionMatrix(); }
       const gap = gapOf(k, u), c = boltC(u);
       // flange set
-      for (const [id, s] of Object.entries(sets)) s.grp.visible = id === g.fl;
+      for (const [id, s] of Object.entries(sets)) s.grp.visible = id === g.fl && u >= 40;
       const s = sets[g.fl], f = s.f;
-      const raise = 5 * (1 - smooth(50, 62, u));
-      s.upper.position.y = gap + raise;
-      const studIn = smooth(62, 68, u);
-      s.studs.visible = s.nutsUp.visible = s.nutsDn.visible = u >= 62;
+      s.lower.position.y = -14 * (1 - flIn(u));
+      s.upper.position.y = gap + 5 * (1 - smooth(60, 70, u)) + 14 * (1 - flIn(u));
+      const studIn = smooth(70, 74, u);
+      s.studs.visible = s.nutsUp.visible = s.nutsDn.visible = u >= 70;
       const studBot = -(f.rf + f.T) - s.nutH - 0.4;
       s.studs.children.forEach((st) => { st.position.y = studBot + s.studLen / 2 + 10 * (1 - studIn); });
-      s.nutsUp.children.forEach((nu) => { nu.position.y = gap + f.rf + f.T + s.nutH / 2 + 4 * (1 - smooth(66, 70, u)); nu.rotation.y = c * 2.4; });
+      s.nutsUp.children.forEach((nu) => { nu.position.y = gap + f.rf + f.T + s.nutH / 2 + 4 * (1 - smooth(73, 76, u)); nu.rotation.y = c * 2.4; });
       s.nutsDn.children.forEach((nd) => { nd.rotation.y = -c * 1.2; });
-      fluid.visible = u >= 88; fluid.position.y = gap / 2; fluid.material.opacity = 0.26 * smooth(88, 94, u);
+      fluid.visible = u >= 90; fluid.position.y = gap / 2; fluid.material.opacity = 0.26 * smooth(90, 95, u);
       // gaskets
       gk.forEach((G, j) => { G.grp.visible = j === k; });
       const G = gk[k];
-      const hover = 3.2 * (1 - smooth(30, 48, u));
-      G.grp.position.y = hover;
+      G.grp.position.y = gYoff(u);
       const items = G.items;
       const nEnter = items.length;
       items.forEach((it, i) => {
@@ -464,18 +476,18 @@ export default {
     const hide = (v) => { kit.camera.getWorldDirection(tmp); return v.copy(kit.camera.position).addScaledVector(tmp, -1); };
     const cur = () => { const phi = state.phi[0], k = slotOf(phi); return { k, u: phi - k * SLOT, g: GK[k], f: FL[GK[k].fl] }; };
     const onCut = (v, r, y) => v.set(r, y, 0.02);
-    const gasketY = (g, u) => 3.2 * (1 - smooth(30, 48, u)) + gapOf(GK.indexOf(g), u) / 2;
+    const gasketY = (g, u) => gYoff(u) + gapOf(GK.indexOf(g), u) / 2;
     const midR = (g) => { const rs = g.comps.flatMap((c) => c.pts.map((p) => p[0])); return (Math.min(...rs) + Math.max(...rs)) / 2; };
     const has = (name) => (v) => { const { g, u } = cur(); const c = g.comps.find((x) => x.name === name); if (!c) return hide(v); const rs = c.pts.map((p) => p[0]); return onCut(v, (Math.min(...rs) + Math.max(...rs)) / 2, gasketY(g, u)); };
     return {
       root, pose,
       setLayer(key, on) { if (key === 'section') inset.style.display = on ? '' : 'none'; },
       callouts: [
-        { n: 1, name: 'Lower flange', at: (v) => { const { f } = cur(); return onCut(v, f.Ro - 1.2, -(f.rf + f.T) * 0.5); } },
-        { n: 2, name: 'Upper flange', at: (v) => { const { f, u, k } = cur(); return onCut(v, f.Ro - 1.2, gapOf(k, u) + 5 * (1 - smooth(50, 62, u)) + (f.rf + f.T) * 0.5); } },
+        { n: 1, name: 'Lower flange', at: (v) => { const { f, u } = cur(); if (u < 47) return hide(v); return onCut(v, f.Ro - 1.2, -(f.rf + f.T) * 0.5); } },
+        { n: 2, name: 'Upper flange', at: (v) => { const { f, u, k } = cur(); if (u < 47) return hide(v); return onCut(v, f.Ro - 1.2, gapOf(k, u) + 5 * (1 - smooth(60, 70, u)) + (f.rf + f.T) * 0.5); } },
         { n: 3, name: 'Gasket', at: (v) => { const { g, u } = cur(); return v.set(0, gasketY(g, u), -midR(g)); } },
-        { n: 4, name: 'Stud bolt', at: (v) => { const { f, u } = cur(); if (u < 64) return hide(v); return v.set(-f.BC * Math.SQRT1_2, 1.5, -f.BC * Math.SQRT1_2); } },
-        { n: 5, name: 'Sealing face', at: (v) => { const { f, g } = cur(); const r = f.face === 'RTJ' ? GRV.P : f.face === 'LENS' ? (SEAT.Rs + BORE_R) / 2 : f.face === 'RF' ? RF_R - 0.4 : f.Ro - 3; const y = f.face === 'RTJ' ? -GRV.d : f.face === 'LENS' ? -SEAT.hs / 2 : 0; return v.set(-r * 0.2, y, r * 0.98); } },
+        { n: 4, name: 'Stud bolt', at: (v) => { const { f, u } = cur(); if (u < 72) return hide(v); return v.set(-f.BC * Math.SQRT1_2, 1.5, -f.BC * Math.SQRT1_2); } },
+        { n: 5, name: 'Sealing face', at: (v) => { const { f, u } = cur(); if (u < 47) return hide(v); const r = f.face === 'RTJ' ? GRV.P : f.face === 'LENS' ? (SEAT.Rs + BORE_R) / 2 : f.face === 'RF' ? RF_R - 0.4 : f.Ro - 3; const y = f.face === 'RTJ' ? -GRV.d : f.face === 'LENS' ? -SEAT.hs / 2 : 0; return v.set(-r * 0.2, y, r * 0.98); } },
         { n: 6, name: 'Windings + filler', at: has('winding') },
         { n: 7, name: 'Inner ring', at: has('inner') },
         { n: 8, name: 'Centering ring', at: has('outer') },
@@ -485,8 +497,7 @@ export default {
       ],
       readouts: [
         { label: 'Now', value: ({ phi }) => { const k = slotOf(phi); return STEPS[stepIdx(phi - k * SLOT)]; } },
-        { label: 'Flange', value: ({ phi }) => `NPS 8 ${FL[GK[slotOf(phi)].fl].cls.replace(' (illustrative)', '')}` },
-        { label: 'Face gap', value: ({ phi }) => { const k = slotOf(phi), u = phi - k * SLOT; const t = `${(gapOf(k, u) * 10).toFixed(1)} mm`; return u >= 88 ? { text: `${t} · sealed`, cls: 'on' } : t; } },
+        { label: 'Thickness / gap', value: ({ phi }) => { const k = slotOf(phi), u = phi - k * SLOT; if (u < 50) return `${(madeT(GK[k]) * 10).toFixed(1)} mm as made`; const t = `${(gapOf(k, u) * 10).toFixed(1)} mm`; return u >= 90 ? { text: `${t} · sealed`, cls: 'on' } : t; } },
       ],
     };
   },
