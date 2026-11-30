@@ -402,6 +402,7 @@ export default {
     (document.querySelector('.fig-foot') || panel).appendChild(scrub);
 
     // ---------- mouse: wheel assembles, Ctrl + wheel zooms, Shift + drag moves the centre, double-click resets ----------
+    let wheelTo = null;
     const ctl = kit.controls, cvs = kit.renderer.domElement, stageEl0 = document.getElementById('stage');
     ctl.enablePan = true; ctl.screenSpacePanning = true; ctl.zoomSpeed = 1.2;
     const home = { target: ctl.target.clone() };
@@ -410,7 +411,8 @@ export default {
       e.preventDefault(); e.stopPropagation();
       const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
       window.__sheet?.setPlaying(false); state.tween = null;
-      state.theta = Math.min(CYC - 0.01, Math.max(0, state.theta + dy * 0.08));
+      // fine: about 5 wheel clicks per step, 40 per gasket; eased towards in pose()
+      wheelTo = Math.min(CYC - 0.01, Math.max(0, (wheelTo ?? state.theta) + dy * 0.025));
     }, { capture: true, passive: false });
     cvs.addEventListener('dblclick', () => {
       const off = kit.camera.position.clone().sub(ctl.target);
@@ -462,6 +464,11 @@ export default {
     const tmp = new THREE.Vector3();
     let zoom = 1;
     function pose(theta, dt) {
+      if (wheelTo !== null) {
+        if (state.playing || state.tween || dragging) wheelTo = null;
+        else { state.theta += (wheelTo - state.theta) * Math.min(1, (dt || 0.016) * 9); if (Math.abs(wheelTo - state.theta) < 0.02) { state.theta = wheelTo; wheelTo = null; } }
+        for (let i = 0; i < state.phi.length; i++) state.phi[i] = state.theta % CYC;
+      }
       const phi = state.phi[0], k = slotOf(phi), u = phi - k * SLOT, g = GK[k];
       const zF = { '150FF': 1.1, '150RF': 1.1, '300RF': 1.0, '1500RTJ': 0.56, LENS: 0.64 }[g.fl];
       const zA = 1.0 * 19.05 / Math.max(...g.comps.flatMap((cp) => cp.pts.map((p) => p[0])));
