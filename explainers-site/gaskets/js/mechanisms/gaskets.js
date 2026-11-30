@@ -401,6 +401,25 @@ export default {
     range.addEventListener('change', () => { dragging = false; });
     (document.querySelector('.fig-foot') || panel).appendChild(scrub);
 
+    // ---------- mouse: wheel assembles, Ctrl + wheel zooms, Shift + drag moves the centre, double-click resets ----------
+    const ctl = kit.controls, cvs = kit.renderer.domElement, stageEl0 = document.getElementById('stage');
+    ctl.enablePan = true; ctl.screenSpacePanning = true; ctl.zoomSpeed = 1.2;
+    const home = { target: ctl.target.clone() };
+    stageEl0.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); return; }           // let OrbitControls zoom; stop the browser zooming the page
+      e.preventDefault(); e.stopPropagation();
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      window.__sheet?.setPlaying(false); state.tween = null;
+      state.theta = Math.min(CYC - 0.01, Math.max(0, state.theta + dy * 0.08));
+    }, { capture: true, passive: false });
+    cvs.addEventListener('dblclick', () => {
+      const off = kit.camera.position.clone().sub(ctl.target);
+      ctl.target.copy(home.target); kit.camera.position.copy(home.target).add(off);
+    });
+    const hint = document.createElement('div'); hint.className = 'gk-hint';
+    hint.innerHTML = '<b>Scroll</b> assemble · <b>Shift+drag</b> move · <b>Ctrl+scroll</b> zoom · <b>Double-click</b> recentre';
+    (document.querySelector('.fig-head .status') || panel).appendChild(hint);
+
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     function drawPanel(k, u) {
       const g = GK[k], f = FL[g.fl], gap = gapOf(k, u), c = boltC(u);
