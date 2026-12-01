@@ -185,6 +185,13 @@ export default {
     scene.add(root);
     const glassBits = [];
     const gasketM = toon('#3a404c');
+    // one colour per part (gaskets stay black); section caps use the same colour under the hatch
+    const PC = {
+      tubesheet: '#93d3a6', baffle: '#f4e3a1', tieRod: '#8b95a6', sleeve: '#86b6ea', splitRing: '#b99de2', srBolt: '#e58383',
+      pbox: '#63c8c8', pcBolt: '#d58fd3', backing: '#f1a96b', diaphragm: '#f2a3be', innerComp: '#a9d774', outerComp: '#e8d56c',
+      cover: '#94a3e2', lock: '#cfa57d', pushRod: '#7fc6d8', innerBolt: '#6f7c94', outerBolt: '#525d72', tubeNoz: '#b6c6dc', shellNoz: '#c9cfd8',
+    };
+    const PM = Object.fromEntries(Object.entries(PC).map(([k, v]) => [k, toon(v)]));
 
     // ---------- geometry helpers ----------
     const at = (geo, x) => geo.translate(x, 0, 0);
@@ -416,24 +423,30 @@ export default {
     const bundle = new THREE.Group();
     bundle.position.x = BX;
     root.add(bundle);
-    const ts = clipify(part(cylX(RCH - 0.006, TS0, TS1, 64), M.alloy));
+    const tsShape = new THREE.Shape(); tsShape.absarc(0, 0, RCH - 0.006, 0, Math.PI * 2, false);
+    for (const r of U_ROWS) for (const z of r.zs) for (const y of [r.a, -r.a]) {     // a drilled hole for each tube leg
+      const h = new THREE.Path();
+      for (let k = 0; k <= 12; k++) { const t = -k / 12 * Math.PI * 2; h[k ? 'lineTo' : 'moveTo'](-z + 0.027 * Math.cos(t), y + 0.027 * Math.sin(t)); }
+      tsShape.holes.push(h);
+    }
+    const ts = clipify(part(extrudeX(tsShape, TS0, TS1, 64), PM.tubesheet));
     {   // tubesheet section: hatched, with the holes of the two tube rows that sit on the plane
       const holes = [2, 4].flatMap((j) => [j * PITCH * 0.866, -j * PITCH * 0.866]).sort((a, b) => a - b);
       const edges = [-(RCH - 0.006)];
-      for (const y of holes) edges.push(y - 0.026, y + 0.026);
+      for (const y of holes) edges.push(y - 0.027, y + 0.027);
       edges.push(RCH - 0.006);
       const sh = [];
       for (let k = 0; k < edges.length; k += 2) sh.push(rectS(TS0, TS1, edges[k], edges[k + 1]));
-      cap(ts, sh, CAP.alloy, 0);
+      cap(ts, sh, PC.tubesheet, 0);
     }
     bundle.add(ts);
-    const rods = part(merge(RODS.map(([y, z]) => cylX(0.016, TS1, 4.0, 10).translate(0, y, z))), M.dark, { edges: false });
+    const rods = part(merge(RODS.map(([y, z]) => cylX(0.016, TS1, 4.0, 10).translate(0, y, z))), PM.tieRod, { edges: false });
     bundle.add(rods);
     const baffles = BAFFLES.map((x, k) => {
       const g = new THREE.Group();
-      g.add(part(baffleGeo(cutTop(k)), M.valve));
+      g.add(part(baffleGeo(cutTop(k)), PM.baffle));
       const prev = k === 0 ? TS1 : BAFFLES[k - 1] + 0.015;
-      g.add(part(merge(RODS.map(([y, z]) => cylX(0.036, prev - x, -0.015, 12).translate(0, y, z))), M.dark, { edges: false }));
+      g.add(part(merge(RODS.map(([y, z]) => cylX(0.036, prev - x, -0.015, 12).translate(0, y, z))), PM.tieRod, { edges: false }));
       g.position.x = x;
       bundle.add(g);
       return g;
@@ -459,8 +472,8 @@ export default {
     glass(cylX(RSO, 0.3, 4.75, 64, true), shell);
     glass(dish(RSO, 0.32, 4.75), shell, 60);
     const SHELL_NOZ = rtjProfile(0.085, 0.11, RSO - 0.02, 0.93, 0.21, 0.07, 0.15);    // shell-side nozzle necks, 18 in RTJ WN flanges
-    shell.add(part(profGeo(SHELL_NOZ, 4.25, true), M.steel, { edges: 40 }));
-    shell.add(part(profGeo(SHELL_NOZ, 0.45, false), M.steel, { edges: 40 }));
+    shell.add(part(profGeo(SHELL_NOZ, 4.25, true), PM.shellNoz, { edges: 40 }));
+    shell.add(part(profGeo(SHELL_NOZ, 0.45, false), PM.shellNoz, { edges: 40 }));
     function saddleGeo(x) {
       const s = new THREE.Shape(), w = 0.5, yb = -1.08, yc = -Math.sqrt(RSO * RSO - w * w);
       s.moveTo(-w, yb); s.lineTo(w, yb); s.lineTo(w, yc);
@@ -488,7 +501,7 @@ export default {
     chan.add(thread); glassBits.push(thread);
     const TUBE_NOZ = rtjProfile(R_BORE, 0.13, RBO - 0.02, 1.0, 0.24, 0.08, 0.175);   // tube-side nozzle spools, 20 in RTJ WN flanges
     for (const up of [false, true]) {          // tube-side inlet (bottom) and outlet (top), hollow so the cut shows the bore
-      chan.add(part(profGeo(TUBE_NOZ, X_NOZ, up), M.steel, { edges: 40 }));
+      chan.add(part(profGeo(TUBE_NOZ, X_NOZ, up), PM.tubeNoz, { edges: 40 }));
     }
     clipify(chan);
     {   // channel forging section (two pieces, split by the nozzle bores), thread teeth on the bore
@@ -509,36 +522,36 @@ export default {
     // compression sleeve: inward flange at the front, barrel to the tubesheet rim, windows at both nozzles
     const wW = R_BORE / K, aW = Math.asin(R_BORE / ((R_SL_IN + R_SL_OUT) / 2)) + 0.02;
     const sleeve = new THREE.Group();
-    sleeve.add(part(annulus(R_FL_IN, R_SL_OUT, X_SL0, X_SL1), M.steel));
-    sleeve.add(part(annulus(R_SL_IN, R_SL_OUT, X_SL1, X_NOZ - wW), M.steel));
-    sleeve.add(part(annulus(R_SL_IN, R_SL_OUT, X_NOZ + wW, TS0), M.steel));
-    sleeve.add(part(sector(R_SL_IN, R_SL_OUT, X_NOZ - wW, X_NOZ + wW, aW, Math.PI - aW), M.steel));
-    sleeve.add(part(sector(R_SL_IN, R_SL_OUT, X_NOZ - wW, X_NOZ + wW, Math.PI + aW, 2 * Math.PI - aW), M.steel));
+    sleeve.add(part(annulus(R_FL_IN, R_SL_OUT, X_SL0, X_SL1), PM.sleeve));
+    sleeve.add(part(annulus(R_SL_IN, R_SL_OUT, X_SL1, X_NOZ - wW), PM.sleeve));
+    sleeve.add(part(annulus(R_SL_IN, R_SL_OUT, X_NOZ + wW, TS0), PM.sleeve));
+    sleeve.add(part(sector(R_SL_IN, R_SL_OUT, X_NOZ - wW, X_NOZ + wW, aW, Math.PI - aW), PM.sleeve));
+    sleeve.add(part(sector(R_SL_IN, R_SL_OUT, X_NOZ - wW, X_NOZ + wW, Math.PI + aW, 2 * Math.PI - aW), PM.sleeve));
     // pass partition plate: part of the compression sleeve, across its bore from the flange face to the tubesheet
     const X_PS1 = TS0 - 0.004, PPT = 0.015;
-    sleeve.add(part(new THREE.BoxGeometry(X_SL1 - X_SL0, 2 * PPT, 2 * R_FL_IN).translate((X_SL0 + X_SL1) / 2, 0, 0), M.steel));
-    sleeve.add(part(new THREE.BoxGeometry(X_PS1 - X_SL1, 2 * PPT, 2 * (R_SL_IN - 0.002)).translate((X_SL1 + X_PS1) / 2, 0, 0), M.steel));
+    sleeve.add(part(new THREE.BoxGeometry(X_SL1 - X_SL0, 2 * PPT, 2 * R_FL_IN).translate((X_SL0 + X_SL1) / 2, 0, 0), PM.sleeve));
+    sleeve.add(part(new THREE.BoxGeometry(X_PS1 - X_SL1, 2 * PPT, 2 * (R_SL_IN - 0.002)).translate((X_SL1 + X_PS1) / 2, 0, 0), PM.sleeve));
     clipify(sleeve);
-    cap(sleeve, [rectS(X_SL0, X_PS1, -PPT, PPT)], CAP.steel, 0, Z.gasket);
+    cap(sleeve, [rectS(X_SL0, X_PS1, -PPT, PPT)], PC.sleeve, 0, Z.gasket);
     {
       const L = [[X_SL0, R_FL_IN], [X_SL1, R_FL_IN], [X_SL1, R_SL_IN], [X_NOZ - wW, R_SL_IN], [X_NOZ - wW, R_SL_OUT], [X_SL0, R_SL_OUT]];
-      cap(sleeve, [polyS(L), polyS(mirror(L)), ...band(X_NOZ + wW, TS0, R_SL_IN, R_SL_OUT)], CAP.steel, 0);
+      cap(sleeve, [polyS(L), polyS(mirror(L)), ...band(X_NOZ + wW, TS0, R_SL_IN, R_SL_OUT)], PC.sleeve, 0);
     }
     root.add(sleeve);
     // split ring: four segments in the groove ahead of the sleeve flange, gaps at 45 / 135 / 225 / 315 deg
     const segs = [0, 1, 2, 3].map((k) => {
       const a = k * Math.PI / 2, g = new THREE.Group();
-      g.add(part(sector(SR_IN, R_GROOVE - 0.004, GR0 + 0.004, GR1 - 0.003, a - Math.PI / 4 + 0.03, a + Math.PI / 4 - 0.03), M.alloy));
+      g.add(part(sector(SR_IN, R_GROOVE - 0.004, GR0 + 0.004, GR1 - 0.003, a - Math.PI / 4 + 0.03, a + Math.PI / 4 - 0.03), PM.splitRing));
       clipify(g);
-      if (k === 0) cap(g, [rectS(GR0 + 0.004, GR1 - 0.003, SR_IN, R_GROOVE - 0.004)], CAP.alloy, 1);
-      if (k === 2) cap(g, [rectS(GR0 + 0.004, GR1 - 0.003, -(R_GROOVE - 0.004), -SR_IN)], CAP.alloy, 1);
+      if (k === 0) cap(g, [rectS(GR0 + 0.004, GR1 - 0.003, SR_IN, R_GROOVE - 0.004)], PC.splitRing, 1);
+      if (k === 2) cap(g, [rectS(GR0 + 0.004, GR1 - 0.003, -(R_GROOVE - 0.004), -SR_IN)], PC.splitRing, 1);
       g.userData.dir = [Math.cos(a), Math.sin(a)];          // radial (y, z)
       root.add(g);
       return g;
     });
     // split-ring bolts: through the split ring onto the sleeve flange (seat the tubesheet gasket)
-    const srBolts = clipify(boltRing(16, R_SB, GR0 - 0.04, GR0, X_SL0, 0.011, 0.02, M.dark, 0));
-    cap(srBolts, boltCaps(R_SB, GR0 - 0.04, GR0, X_SL0, 0.011, 0.02), CAP.dark, 0, Z.bolt);
+    const srBolts = clipify(boltRing(16, R_SB, GR0 - 0.04, GR0, X_SL0, 0.011, 0.02, PM.srBolt, 0));
+    cap(srBolts, boltCaps(R_SB, GR0 - 0.04, GR0, X_SL0, 0.011, 0.02), PC.srBolt, 0, Z.bolt);
     root.add(srBolts);
     // partition box cover: a D-shaped plate over the lower (inlet) half, its straight edge on the pass partition plate,
     // on a D-shaped gasket; bolts round the arc into the sleeve flange and along the straight edge into the pass plate
@@ -555,50 +568,50 @@ export default {
     cap(pGasket, [rectS(PG0, X_SL0, -R_PC, -RG_IN), rectS(PG0, X_SL0, -0.014, DE)], GASK, -1, Z.gasket);
     root.add(pGasket);
     const pbox = new THREE.Group();
-    pbox.add(part(extrudeX(dShape(R_PC, DE), PC0, PG0, 72), M.valve));
+    pbox.add(part(extrudeX(dShape(R_PC, DE), PC0, PG0, 72), PM.pbox));
     clipify(pbox);
-    cap(pbox, [rectS(PC0, PG0, -R_PC, DE)], CAP.valve, 1);
+    cap(pbox, [rectS(PC0, PG0, -R_PC, DE)], PC.pbox, 1);
     root.add(pbox);
     const PCB_PTS = [...[200, 223, 247, 270, 293, 317, 340].map((d) => { const a = d * Math.PI / 180; return [R_PCB * Math.sin(a), R_PCB * Math.cos(a)]; }),
       ...[-0.3, -0.1, 0.1, 0.3].map((z) => [0, z])];
-    const pcBolts = clipify(boltsAt(PCB_PTS, PC0 - 0.024, PC0, X_SL0 + 0.035, 0.009, 0.016, M.dark));
-    cap(pcBolts, PCB_PTS.filter(([, z]) => Math.abs(z) < 0.009).flatMap(([y]) => [rectS(PC0 - 0.024, PC0, y - 0.014, y + 0.014), rectS(PC0, X_SL0 + 0.035, y - 0.009, y + 0.009)]), CAP.dark, 0, Z.bolt);
+    const pcBolts = clipify(boltsAt(PCB_PTS, PC0 - 0.024, PC0, X_SL0 + 0.035, 0.009, 0.016, PM.pcBolt));
+    cap(pcBolts, PCB_PTS.filter(([, z]) => Math.abs(z) < 0.009).flatMap(([y]) => [rectS(PC0 - 0.024, PC0, y - 0.014, y + 0.014), rectS(PC0, X_SL0 + 0.035, y - 0.009, y + 0.009)]), PC.pcBolt, 0, Z.bolt);
     root.add(pcBolts);
     // diaphragm backing ring: behind the diaphragm, sitting over the split-ring bolt heads
     const BR_X1 = GR0 - 0.04;                        // front face of the split-ring bolt heads
-    const backing = clipify(part(annulus(BR0, BR1, -1.142, BR_X1), M.alloy));
-    cap(backing, band(-1.142, BR_X1, BR0, BR1), CAP.alloy, 0);
+    const backing = clipify(part(annulus(BR0, BR1, -1.142, BR_X1), PM.backing));
+    cap(backing, band(-1.142, BR_X1, BR0, BR1), PC.backing, 0);
     root.add(backing);
     const dGasket = clipify(part(annulus(RCH + 0.005, RSEAT - 0.006, X_SEAT - 0.015, X_SEAT), gasketM, { edges: false }));
     cap(dGasket, band(X_SEAT - 0.015, X_SEAT, RCH + 0.005, RSEAT - 0.006), GASK, -1, Z.gasket);
     root.add(dGasket);
     const diaphragm = new THREE.Group();            // thin plate with a tongue on the gasket
-    diaphragm.add(part(cylX(RSEAT - 0.006, -1.16, -1.142, 72), M.valve));
-    diaphragm.add(part(annulus(RCH + 0.012, RSEAT - 0.014, -1.142, X_SEAT - 0.015), M.valve));
+    diaphragm.add(part(cylX(RSEAT - 0.006, -1.16, -1.142, 72), PM.diaphragm));
+    diaphragm.add(part(annulus(RCH + 0.012, RSEAT - 0.014, -1.142, X_SEAT - 0.015), PM.diaphragm));
     clipify(diaphragm);
-    cap(diaphragm, [rectS(-1.16, -1.142, -(RSEAT - 0.006), RSEAT - 0.006), ...band(-1.1425, X_SEAT - 0.015, RCH + 0.012, RSEAT - 0.014)], CAP.valve, 1);
+    cap(diaphragm, [rectS(-1.16, -1.142, -(RSEAT - 0.006), RSEAT - 0.006), ...band(-1.1425, X_SEAT - 0.015, RCH + 0.012, RSEAT - 0.014)], PC.diaphragm, 1);
     root.add(diaphragm);
     const R_OC = 0.606;                          // outer compression ring bore, clear of the cover flange (0.598)
-    const innerComp = clipify(part(annulus(0.43, R_OC - 0.01, -1.19, -1.16), M.alloy));
-    cap(innerComp, band(-1.19, -1.16, 0.43, R_OC - 0.01), CAP.alloy, 0);
+    const innerComp = clipify(part(annulus(0.43, R_OC - 0.01, -1.19, -1.16), PM.innerComp));
+    cap(innerComp, band(-1.19, -1.16, 0.43, R_OC - 0.01), PC.innerComp, 0);
     root.add(innerComp);
     // outer compression ring: outer push bolts on its front face, its back face on the diaphragm tongue
-    const outerComp = clipify(part(annulus(R_OC, RSEAT - 0.006, X_THREAD_IN, -1.16), M.alloy));
-    cap(outerComp, band(X_THREAD_IN, -1.16, R_OC, RSEAT - 0.006), CAP.alloy, 1);
+    const outerComp = clipify(part(annulus(R_OC, RSEAT - 0.006, X_THREAD_IN, -1.16), PM.outerComp));
+    cap(outerComp, band(X_THREAD_IN, -1.16, R_OC, RSEAT - 0.006), PC.outerComp, 1);
     root.add(outerComp);
     // channel cover: body inside the lock ring, larger portion inboard with push-rod holes, boss on the diaphragm
     const cover = new THREE.Group();
-    cover.add(part(cylX(R_LOCK_ID - 0.006, X_MOUTH - 0.02, X_THREAD_IN, 64), M.steel));
-    cover.add(part(holed(0.598, 0, X_THREAD_IN, -1.19, holesOn(12, R_INNER, 0.03, 0)), M.steel));
-    cover.add(part(cylX(0.42, -1.19, -1.16, 64), M.steel));
+    cover.add(part(cylX(R_LOCK_ID - 0.006, X_MOUTH - 0.02, X_THREAD_IN, 64), PM.cover));
+    cover.add(part(holed(0.598, 0, X_THREAD_IN, -1.19, holesOn(12, R_INNER, 0.03, 0)), PM.cover));
+    cover.add(part(cylX(0.42, -1.19, -1.16, 64), PM.cover));
     clipify(cover);
     const XT = X_THREAD_IN;
     cap(cover, [polyS([[X_MOUTH - 0.02, -(R_LOCK_ID - 0.006)], [XT, -(R_LOCK_ID - 0.006)], [XT, -0.598], [-1.19, -0.598], [-1.19, -0.42], [-1.16, -0.42],
-      [-1.16, 0.42], [-1.19, 0.42], [-1.19, 0.598], [XT, 0.598], [XT, R_LOCK_ID - 0.006], [X_MOUTH - 0.02, R_LOCK_ID - 0.006]])], CAP.steel, 0);
+      [-1.16, 0.42], [-1.19, 0.42], [-1.19, 0.598], [XT, 0.598], [XT, R_LOCK_ID - 0.006], [X_MOUTH - 0.02, R_LOCK_ID - 0.006]])], PC.cover, 0);
     root.add(cover);
     // threaded ring with both push-bolt rows
     const lock = new THREE.Group();
-    lock.add(part(holed(RTH - 0.006, R_LOCK_ID, X_MOUTH - 0.02, X_THREAD_IN, [...holesOn(12, R_INNER, 0.026, 0), ...holesOn(20, R_OUTER, 0.024, 0)]), M.alloy));
+    lock.add(part(holed(RTH - 0.006, R_LOCK_ID, X_MOUTH - 0.02, X_THREAD_IN, [...holesOn(12, R_INNER, 0.026, 0), ...holesOn(20, R_OUTER, 0.024, 0)]), PM.lock));
     lock.add(helix(RTH - 0.004, X_MOUTH, X_THREAD_IN - 0.02, 9));
     const mark = markLine(0.2, 0.47); mark.position.x = X_MOUTH - 0.025; mark.rotation.x = Math.PI / 12;
     lock.add(mark);
@@ -615,16 +628,16 @@ export default {
       if (lockCapMesh) { lockCap.remove(lockCapMesh); lockCapMesh.children.forEach((c) => c.geometry.dispose()); caps.splice(caps.indexOf(lockCapMesh), 1); }
       const x0 = X_MOUTH - 0.02, x1 = X_THREAD_IN;
       const top = [[x0 + 0, R_LOCK_ID], [x1, R_LOCK_ID], ...ringTeeth(x0, x1, origin - dx)];
-      lockCapMesh = capGroup([polyS(top), polyS(mirror(top))], CAP.alloy, 1, Z.part);
+      lockCapMesh = capGroup([polyS(top), polyS(mirror(top))], PC.lock, 1, Z.part);
       lockCapMesh.visible = capsOn;
       lockCap.add(lockCapMesh);
     }
-    const pushRods = clipify(rodRing(12, R_INNER, -1.36, -1.19, 0.022, M.valve, 0));
-    cap(pushRods, band(-1.36, -1.19, R_INNER - 0.022, R_INNER + 0.022), CAP.valve, 0, Z.bolt);
-    const innerBolts = clipify(boltRing(12, R_INNER, HEAD0, HEAD1, -1.36, 0.02, 0.036, M.dark, 0));
-    cap(innerBolts, boltCaps(R_INNER, HEAD0, HEAD1, -1.36, 0.02, 0.036), CAP.dark, 1, Z.bolt);
-    const outerBolts = clipify(boltRing(20, R_OUTER, HEAD0, HEAD1, X_THREAD_IN, 0.02, 0.034, M.dark, 0));
-    cap(outerBolts, boltCaps(R_OUTER, HEAD0, HEAD1, X_THREAD_IN, 0.02, 0.034), CAP.dark, 1, Z.bolt);
+    const pushRods = clipify(rodRing(12, R_INNER, -1.36, -1.19, 0.022, PM.pushRod, 0));
+    cap(pushRods, band(-1.36, -1.19, R_INNER - 0.022, R_INNER + 0.022), PC.pushRod, 0, Z.bolt);
+    const innerBolts = clipify(boltRing(12, R_INNER, HEAD0, HEAD1, -1.36, 0.02, 0.036, PM.innerBolt, 0));
+    cap(innerBolts, boltCaps(R_INNER, HEAD0, HEAD1, -1.36, 0.02, 0.036), PC.innerBolt, 1, Z.bolt);
+    const outerBolts = clipify(boltRing(20, R_OUTER, HEAD0, HEAD1, X_THREAD_IN, 0.02, 0.034, PM.outerBolt, 0));
+    cap(outerBolts, boltCaps(R_OUTER, HEAD0, HEAD1, X_THREAD_IN, 0.02, 0.034), PC.outerBolt, 1, Z.bolt);
     root.add(pushRods, innerBolts, outerBolts);
 
     // ================= exploded closure: stacking order along the axis, out of the mouth =================
