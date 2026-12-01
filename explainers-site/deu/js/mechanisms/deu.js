@@ -121,6 +121,7 @@ export default {
   meta: {
     pageTitle: 'How a TEMA DEU Breech-Lock Exchanger Is Assembled',
     fig: 'Fig. 04',
+    chipTitle: 'Breech Lock Exchanger (HH Type)',     // float layout title chip (AISON)
     caption: 'TEMA DEU · H-H breech-lock (screw plug) closure · U-tube bundle · half section',
     title: 'How a <em>breech-lock</em> exchanger goes together',
     lede: 'D: a screw-plug channel closure. E: a one-pass shell. U: a U-tube bundle. H-H type, laid out to the breech-lock closure arrangement drawing: compression sleeve and split ring on the tubesheet, a pass partition plate in the sleeve closed by a D-shaped partition box cover, diaphragm and threaded ring, with the parts list taken from a SolidWorks model of the channel end. Nozzles are spools with Class 1500 RTJ weld-neck flanges. The channel is drawn in half section (hatched, gaskets solid black); use Explode closure to lay every closure part out along the axis. Bolt counts and proportions are illustrative; drawn short.',

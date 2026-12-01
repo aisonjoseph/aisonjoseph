@@ -747,7 +747,7 @@ function buildFloatDom(mech) {
     <div class="stage" id="stage"><canvas id="gl" aria-label="${esc(m.alt || 'Interactive 3D model')}"></canvas><svg class="leaders" id="leaders"></svg><div class="callouts" id="callouts"></div></div>
     <header class="fl-top">
       <button class="fl-title fl-panel" id="flTitle" type="button" aria-expanded="false" aria-controls="flAbout">
-        <b>${esc(m.fig)}</b><span>${esc(m.titleBlock?.title || '')}</span><i aria-hidden="true">i</i>
+        ${m.chipTitle ? `<span>${esc(m.chipTitle)}</span>` : `<b>${esc(m.fig)}</b><span>${esc(m.titleBlock?.title || '')}</span>`}<i aria-hidden="true">i</i>
       </button>
       <button class="fl-viewbtn fl-panel" id="flView" type="button" aria-expanded="false">View</button>
       <div class="fl-tools fl-panel">

@@ -81,7 +81,8 @@ body.fl-bare .fl-show { display: block; }
   .fl-prog-head .fl-hint { flex-basis: 100%; white-space: normal; overflow: hidden; max-height: 40px; animation: flHintOut .6s 14s forwards; }
   .fl-hint .mouse-hint.touch { display: inline; margin: 0; font-size: 10.5px; }
 }
-body[data-layout="float"] .xback { top: 22px; left: 282px; transform: none; z-index: 6; }
+body[data-layout="float"] .xback { top: 66px; left: 14px; transform: none; z-index: 6; }
+@media (min-width: 961px) { body[data-layout="float"]:has(.xback) .fl-step { top: 106px; max-height: calc(100vh - 106px - 108px); } }
 body.fl-bare .xback { display: none; }
 @media (max-width: 960px) { body[data-layout="float"] .xback { top: 64px; left: 14px; bottom: auto; } }
 @keyframes flHintOut { to { max-height: 0; opacity: 0; } }
