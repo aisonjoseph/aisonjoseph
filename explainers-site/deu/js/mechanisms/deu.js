@@ -9,12 +9,12 @@
      - compression sleeve: a barrel along the channel bore bearing on the tubesheet rim, with an
        inward flange at its front end; split ring in a groove of the channel bore just ahead of the
        flange, split-ring bolts pushing the flange to seat the tubesheet gasket
-     - parts list follows the owner's 3D model (IVE102A cross section): box cover with its pass
-       partition plate, bolted to the sleeve flange over the channel box cover gasket; no separate
-       channel boxes or partition box shell
+     - parts list follows the owner's 3D model (IVE102A cross section): the pass partition plate is
+       part of the compression sleeve; a D-shaped partition box cover closes the lower (inlet) half
+       over a D-shaped gasket, bolted into the sleeve flange and the pass plate; no channel boxes
      - tube-side nozzle spools and shell-side nozzle necks, each with a Class 1500 RTJ weld-neck
        flange (18 in and 20 in in the model)
-     - diaphragm backing ring between the diaphragm and the box cover
+     - diaphragm backing ring between the diaphragm and the partition box cover
      - diaphragm whose tongue seats the diaphragm gasket on the channel shoulder ahead of the
        threads; loose inner and outer compression rings in front of it
      - channel cover inside the threaded ring, its larger-diameter flange inside the outer
@@ -22,7 +22,7 @@
      - threaded ring (buttress thread) carrying both push-bolt rows:
        outer push rods & bolts -> outer compression ring -> diaphragm tongue -> diaphragm gasket
        inner push bolts -> inner push rods through the cover -> inner compression ring -> diaphragm
-                    -> backing ring -> box cover -> box cover gasket -> sleeve flange
+                    -> backing ring -> partition box cover -> partition box gasket -> sleeve flange
                     -> sleeve barrel -> tubesheet -> tubesheet gasket (retightened in service)
      - end thrust: diaphragm -> channel cover flange -> threaded ring -> channel threads
    Half section: one clipping plane (z = 0) cuts the channel and its internals; every cut part
@@ -54,7 +54,7 @@ const X_SL0 = -0.96, X_SL1 = -0.91;                       // sleeve flange faces
 const R_SL_IN = 0.53, R_SL_OUT = 0.585, R_FL_IN = 0.505;  // barrel bore / outside, flange bore
 const GR0 = -1.05, GR1 = -0.958, R_GROOVE = 0.665;        // split-ring groove in the channel bore
 const SR_IN = 0.553, R_SB = 0.575;                        // split ring bore, split-ring bolt circle
-// box cover on the sleeve flange, pass partition plate on the axis
+// D-shaped partition box cover on the sleeve flange and pass plate
 const PC0 = -1.012, PG0 = -0.972, R_PC = 0.548, R_PCB = 0.528;
 // diaphragm backing ring
 const BR0 = 0.45, BR1 = 0.5;
@@ -90,8 +90,8 @@ const S = [
   { n: 'Compression sleeve in', a: 168, b: 180, parts: 1 },
   { n: 'Split ring segments in', a: 180, b: 197, parts: 4 },
   { n: 'Split ring bolts tightened', a: 197, b: 215, parts: 16 },
-  { n: 'Box cover gasket in', a: 215, b: 219, parts: 1 },
-  { n: 'Box cover bolted', a: 219, b: 235, parts: 1 + 16 },
+  { n: 'Partition box gasket in', a: 215, b: 219, parts: 1 },
+  { n: 'Partition box cover bolted', a: 219, b: 235, parts: 1 + 11 },
   { n: 'Diaphragm backing ring in', a: 235, b: 241, parts: 1 },
   { n: 'Diaphragm gasket in', a: 241, b: 245, parts: 1 },
   { n: 'Diaphragm in', a: 245, b: 251, parts: 1 },
@@ -123,7 +123,7 @@ export default {
     fig: 'Fig. 04',
     caption: 'TEMA DEU · H-H breech-lock (screw plug) closure · U-tube bundle · half section',
     title: 'How a <em>breech-lock</em> exchanger goes together',
-    lede: 'D: a screw-plug channel closure. E: a one-pass shell. U: a U-tube bundle. H-H type, laid out to the breech-lock closure arrangement drawing: compression sleeve and split ring on the tubesheet, box cover with its pass partition, diaphragm and threaded ring, with the parts list taken from a SolidWorks model of the channel end. Nozzles are spools with Class 1500 RTJ weld-neck flanges. The channel is drawn in half section (hatched, gaskets solid black); use Explode closure to lay every closure part out along the axis. Bolt counts and proportions are illustrative; drawn short.',
+    lede: 'D: a screw-plug channel closure. E: a one-pass shell. U: a U-tube bundle. H-H type, laid out to the breech-lock closure arrangement drawing: compression sleeve and split ring on the tubesheet, a pass partition plate in the sleeve closed by a D-shaped partition box cover, diaphragm and threaded ring, with the parts list taken from a SolidWorks model of the channel end. Nozzles are spools with Class 1500 RTJ weld-neck flanges. The channel is drawn in half section (hatched, gaskets solid black); use Explode closure to lay every closure part out along the axis. Bolt counts and proportions are illustrative; drawn short.',
     titleBlock: { title: 'DEU breech-lock', dwg: 'HX-DEU-004', scale: 'NTS' },
     alt: 'Interactive 3D assembly of a TEMA DEU breech-lock heat exchanger with half section and exploded closure',
     layout: 'sheet',
@@ -136,9 +136,9 @@ export default {
     { name: 'Into the shell', nick: 'slide', list: 'Insert', short: 'INSERT', key: 'Shell + insertion', color: C.insert,
       text: 'Shell and channel arrive as one welded piece, with the tube-side nozzle spools (RTJ weld-neck flanges) on the forged channel belt, so the closure never disturbs the pipework. The tubesheet gasket goes onto the shoulder deep inside the channel, and the bundle is pushed in through the threaded mouth until the tubesheet lands on it.' },
     { name: 'Channel internals', nick: 'fill', list: 'Internals', short: 'INTERNALS', key: 'Channel internals', color: C.inside,
-      text: 'Everything goes in through the mouth. The compression sleeve slides in until its barrel lands on the tubesheet rim; split-ring segments drop into a groove in the channel bore ahead of its flange, and the split-ring bolts push the flange to seat the tubesheet gasket, so the shell side can be tested before the channel is closed. Then the box cover, with the pass partition plate welded to it to split inlet from outlet, is bolted to the sleeve flange over the channel box cover gasket, followed by the diaphragm backing ring, the diaphragm gasket, the diaphragm, and the loose inner and outer compression rings.' },
+      text: 'Everything goes in through the mouth. The compression sleeve slides in until its barrel lands on the tubesheet rim; split-ring segments drop into a groove in the channel bore ahead of its flange, and the split-ring bolts push the flange to seat the tubesheet gasket, so the shell side can be tested before the channel is closed. The sleeve carries the pass partition plate, which splits inlet from outlet; a D-shaped partition box cover closes the inlet half, on a D-shaped gasket, with bolts threaded into the sleeve flange and along the pass plate. Then come the diaphragm backing ring, the diaphragm gasket, the diaphragm, and the loose inner and outer compression rings.' },
     { name: 'Cover + lock up', nick: 'screw', list: 'Lock', short: 'LOCK UP', key: 'Cover + lock ring', color: C.lock,
-      text: 'Cover and lock ring go in together; the ring turns into the buttress thread while the cover stays still. Pressure on the diaphragm goes through the channel cover flange into the threaded ring and its threads, so the bolts only seal. Outer push rods and bolts seat the diaphragm gasket; inner push bolts drive rods through the cover onto the inner compression ring, diaphragm, backing ring and box cover, through the box cover gasket and the compression sleeve down to the tubesheet gasket, and can be retightened in service.' },
+      text: 'Cover and lock ring go in together; the ring turns into the buttress thread while the cover stays still. Pressure on the diaphragm goes through the channel cover flange into the threaded ring and its threads, so the bolts only seal. Outer push rods and bolts seat the diaphragm gasket; inner push bolts drive rods through the cover onto the inner compression ring, diaphragm, backing ring and partition box cover, through the partition box gasket and the compression sleeve down to the tubesheet gasket, and can be retightened in service.' },
   ],
   bounds: () => PH,
   instances: { count: 1, label: 'Exchanger', short: 'HX', offset: [0] },
@@ -262,9 +262,9 @@ export default {
     }
     // hex-head bolts: head from h0 to h1, threaded shank to the tip, ink along each thread crest
     const threadInk = new THREE.LineBasicMaterial({ color: lineMat.color, transparent: true, opacity: 0.55 });
-    function boltRing(n, r, h0, h1, tip, rs, rh, mat = M.dark, phase = 0) {
+    const boltRing = (n, r, h0, h1, tip, rs, rh, mat = M.dark, phase = 0) => boltsAt(circle(n, r, (y, z) => [y, z], phase), h0, h1, tip, rs, rh, mat);
+    function boltsAt(pts, h0, h1, tip, rs, rh, mat = M.dark) {     // pts = [[y, z], ...]
       const p = rs * 2 / 7, rr = rs - 0.6 * p, N = 10, x0 = Math.min(h1, tip), x1 = Math.max(h1, tip), crest = [];
-      const pts = circle(n, r, (y, z) => [y, z], phase);
       const g = part(merge(pts.map(([y, z]) => cylX(rh, h0, h1, 6).translate(0, y, z))), mat, { edges: 50 });
       g.add(part(merge(pts.map(([y, z]) => {
         for (let q = 0; q < Math.ceil(((x1 - x0) / p + 1) * N); q++) {
@@ -514,7 +514,12 @@ export default {
     sleeve.add(part(annulus(R_SL_IN, R_SL_OUT, X_NOZ + wW, TS0), M.steel));
     sleeve.add(part(sector(R_SL_IN, R_SL_OUT, X_NOZ - wW, X_NOZ + wW, aW, Math.PI - aW), M.steel));
     sleeve.add(part(sector(R_SL_IN, R_SL_OUT, X_NOZ - wW, X_NOZ + wW, Math.PI + aW, 2 * Math.PI - aW), M.steel));
+    // pass partition plate: part of the compression sleeve, across its bore from the flange face to the tubesheet
+    const X_PS1 = TS0 - 0.004, PPT = 0.015;
+    sleeve.add(part(new THREE.BoxGeometry(X_SL1 - X_SL0, 2 * PPT, 2 * R_FL_IN).translate((X_SL0 + X_SL1) / 2, 0, 0), M.steel));
+    sleeve.add(part(new THREE.BoxGeometry(X_PS1 - X_SL1, 2 * PPT, 2 * (R_SL_IN - 0.002)).translate((X_SL1 + X_PS1) / 2, 0, 0), M.steel));
     clipify(sleeve);
+    cap(sleeve, [rectS(X_SL0, X_PS1, -PPT, PPT)], CAP.steel, 0, Z.gasket);
     {
       const L = [[X_SL0, R_FL_IN], [X_SL1, R_FL_IN], [X_SL1, R_SL_IN], [X_NOZ - wW, R_SL_IN], [X_NOZ - wW, R_SL_OUT], [X_SL0, R_SL_OUT]];
       cap(sleeve, [polyS(L), polyS(mirror(L)), ...band(X_NOZ + wW, TS0, R_SL_IN, R_SL_OUT)], CAP.steel, 0);
@@ -535,20 +540,29 @@ export default {
     const srBolts = clipify(boltRing(16, R_SB, GR0 - 0.04, GR0, X_SL0, 0.011, 0.02, M.dark, 0));
     cap(srBolts, boltCaps(R_SB, GR0 - 0.04, GR0, X_SL0, 0.011, 0.02), CAP.dark, 0, Z.bolt);
     root.add(srBolts);
-    // box cover: channel box cover gasket on the sleeve flange, flat cover with the pass partition plate welded on, cover bolts
-    const pGasket = clipify(part(annulus(R_FL_IN + 0.005, R_PC, PG0, X_SL0), gasketM, { edges: false }));
-    cap(pGasket, band(PG0, X_SL0, R_FL_IN + 0.005, R_PC), GASK, -1, Z.gasket);
+    // partition box cover: a D-shaped plate over the lower (inlet) half, its straight edge on the pass partition plate,
+    // on a D-shaped gasket; bolts round the arc into the sleeve flange and along the straight edge into the pass plate
+    const DE = 0.01, RG_IN = R_FL_IN + 0.005;
+    function dShape(r, e) {                          // (u, v) = (-z, y): straight edge at v = e, arc below
+      const s = new THREE.Shape(), xe = Math.sqrt(r * r - e * e), a0 = Math.atan2(e, xe);
+      s.moveTo(-xe, e); s.lineTo(xe, e); s.absarc(0, 0, r, a0, Math.PI - a0 - 2 * Math.PI, true);
+      return s;
+    }
+    const gShape = dShape(R_PC, DE);
+    { const h = new THREE.Path(), e = -0.014, xe = Math.sqrt(RG_IN * RG_IN - e * e), a0 = Math.atan2(e, xe);
+      h.moveTo(-xe, e); h.absarc(0, 0, RG_IN, Math.PI - a0, 2 * Math.PI + a0, false); h.lineTo(-xe, e); gShape.holes.push(h); }
+    const pGasket = clipify(part(extrudeX(gShape, PG0, X_SL0, 48), gasketM, { edges: false }));
+    cap(pGasket, [rectS(PG0, X_SL0, -R_PC, -RG_IN), rectS(PG0, X_SL0, -0.014, DE)], GASK, -1, Z.gasket);
     root.add(pGasket);
     const pbox = new THREE.Group();
-    pbox.add(part(cylX(R_PC, PC0, PG0, 72), M.valve));
-    const X_PS1 = TS0 - 0.004, R_PP = R_SL_IN - 0.006;  // pass partition plate across the sleeve bore, to the tubesheet
-    pbox.add(part(new THREE.BoxGeometry(X_PS1 - PG0, 0.03, 2 * R_PP).translate((PG0 + X_PS1) / 2, 0, 0), M.valve));
+    pbox.add(part(extrudeX(dShape(R_PC, DE), PC0, PG0, 72), M.valve));
     clipify(pbox);
-    cap(pbox, [rectS(PC0, PG0, -R_PC, R_PC)], CAP.valve, 1);
-    cap(pbox, [rectS(PG0, X_PS1, -0.015, 0.015)], CAP.valve, 0, Z.gasket);
+    cap(pbox, [rectS(PC0, PG0, -R_PC, DE)], CAP.valve, 1);
     root.add(pbox);
-    const pcBolts = clipify(boltRing(16, R_PCB, PC0 - 0.024, PC0, X_SL0 + 0.035, 0.009, 0.016, M.dark, 0));
-    cap(pcBolts, boltCaps(R_PCB, PC0 - 0.024, PC0, X_SL0 + 0.035, 0.009, 0.016), CAP.dark, 0, Z.bolt);
+    const PCB_PTS = [...[200, 223, 247, 270, 293, 317, 340].map((d) => { const a = d * Math.PI / 180; return [R_PCB * Math.sin(a), R_PCB * Math.cos(a)]; }),
+      ...[-0.3, -0.1, 0.1, 0.3].map((z) => [0, z])];
+    const pcBolts = clipify(boltsAt(PCB_PTS, PC0 - 0.024, PC0, X_SL0 + 0.035, 0.009, 0.016, M.dark));
+    cap(pcBolts, PCB_PTS.filter(([, z]) => Math.abs(z) < 0.009).flatMap(([y]) => [rectS(PC0 - 0.024, PC0, y - 0.014, y + 0.014), rectS(PC0, X_SL0 + 0.035, y - 0.009, y + 0.009)]), CAP.dark, 0, Z.bolt);
     root.add(pcBolts);
     // diaphragm backing ring: diaphragm -> partition box cover
     const backing = clipify(part(annulus(BR0, BR1, -1.142, PC0), M.alloy));
@@ -618,7 +632,7 @@ export default {
       { o: segs, x: [GR0, GR1], radial: 0.16 },
       { o: srBolts, x: [GR0 - 0.04, X_SL0] },
       { o: pGasket, x: [PG0, X_SL0] },
-      { o: pbox, x: [PC0, TS0 - 0.004] },
+      { o: pbox, x: [PC0, PG0] },
       { o: pcBolts, x: [PC0 - 0.024, X_SL0 + 0.035] },
       { o: backing, x: [-1.142, PC0] },
       { o: dGasket, x: [X_SEAT - 0.015, X_SEAT] },
@@ -747,9 +761,9 @@ export default {
         C_(8, 'Diaphragm', 245, on(diaphragm, -1.151, 0.15)),
         C_(9, 'Diaphragm gasket', 241, on(dGasket, X_SEAT - 0.008, 0.632)),
         C_(10, 'Diaphragm backing ring', 235, on(backing, -1.08, (BR0 + BR1) / 2)),
-        C_(11, 'Box cover', 219, on(pbox, (PC0 + PG0) / 2, -0.25)),
-        C_(12, 'Channel box cover gasket', 215, on(pGasket, (PG0 + X_SL0) / 2, -0.53)),
-        C_(13, 'Pass partition plate', 219, on(pbox, -0.45, 0)),
+        C_(11, 'Partition box cover (D)', 219, on(pbox, (PC0 + PG0) / 2, -0.25)),
+        C_(12, 'Partition box gasket', 215, on(pGasket, (PG0 + X_SL0) / 2, -0.53)),
+        C_(13, 'Pass partition plate (in sleeve)', 168, on(sleeve, -0.45, 0)),
         C_(14, 'Tube-side nozzle spool, RTJ flange', 110, on(shell, X_NOZ + 0.12 / K, 1.05), on(shell, X_NOZ, 1.12, 0.2)),
         C_(15, 'Split ring', 180, on(segs[0], (GR0 + GR1) / 2, 0.62)),
         C_(16, 'Split ring bolts', 197, on(srBolts, GR0 - 0.02, R_SB)),
