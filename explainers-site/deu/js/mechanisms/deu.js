@@ -155,7 +155,7 @@ export default {
   speed: 2,
   // no gauge or plot: the instruments were removed at AISON's request (2026-12-01)
   chart: {
-    label: 'Build chart',
+    label: 'Assembly progress',
     note: 'Drag to scrub through the build. Each tick is one step.',
     markers: S.filter((s) => !PH.includes(s.a)).map((s) => ({ at: s.a, kind: 'tick' })),
   },
