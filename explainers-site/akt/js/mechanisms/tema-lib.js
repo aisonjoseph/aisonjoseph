@@ -5,6 +5,7 @@
    Proportions are illustrative.
    ========================================================================= */
 import { HUES, smooth } from '../kit.js';
+import { threadedPart } from '../threads.js';
 export { HUES, smooth };
 
 export const K = 0.8;
@@ -76,7 +77,7 @@ export function makeLib(kit, root) {
     return out;
   }
   const ringPts = (n, r, phase = 0.5) => Array.from({ length: n }, (_, k) => { const a = (k + phase) / n * Math.PI * 2; return [r * Math.cos(a), r * Math.sin(a)]; });
-  const boltRing = (n, r, x0, x1, rb = 0.022, yc = 0) => part(merge(ringPts(n, r).map(([y, z]) => cylX(rb, x0, x1, 8).translate(0, y + yc, z))), M.dark, { edges: false });
+  const boltRing = (n, r, x0, x1, rb = 0.022, yc = 0) => threadedPart(kit, ringPts(n, r).map(([y, z]) => ({ a: [x0, y + yc, z], b: [x1, y + yc, z], r: rb })), M.dark);
   function glass(geo, parent, th = 30) {
     const m = new THREE.Mesh(geo, M.glass); m.renderOrder = 2;
     const g = ghost(geo, th); parent.add(m, g); glassBits.push(m, g); return m;

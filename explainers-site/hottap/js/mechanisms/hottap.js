@@ -11,6 +11,7 @@
    Scene units: 1 = 100 mm. Pipe axis = x, branch axis = y.
    ========================================================================= */
 import { HUES, smooth, clamp01 } from '../kit.js';
+import { threadedPart } from '../threads.js';
 
 const R_RUN = 3.048, R_IN = 2.953;                 // 24 in OD 609.6, 9.53 mm wall
 const R_BR = 1.62, R_BRI = 1.52;                   // 12 in branch nozzle (323.9 OD)
@@ -131,9 +132,9 @@ export default {
       return new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 40 }).rotateX(-Math.PI / 2).translate(0, y0, 0);
     }
     function bolts(y0, y1) {
-      const gs = [];
-      for (let k = 0; k < 12; k++) { const a = (k + 0.5) / 12 * Math.PI * 2; gs.push(cylY(0.1, y0, y1, 8).translate(FL.BC * Math.cos(a), 0, FL.BC * Math.sin(a))); }
-      return part(mergeG(gs), M.dark, { edges: false });
+      const rods = [];
+      for (let k = 0; k < 12; k++) { const a = (k + 0.5) / 12 * Math.PI * 2, x = FL.BC * Math.cos(a), z = FL.BC * Math.sin(a); rods.push({ a: [x, y0, z], b: [x, y1, z], r: 0.1 }); }
+      return threadedPart(kit, rods, M.dark);
     }
     function mergeG(geos) {
       const pos = [], nor = [];

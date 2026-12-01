@@ -10,6 +10,7 @@
    ========================================================================= */
 import { HUES, smooth, clamp01 } from '../kit.js';
 import * as SIM from './rtj-sim.js';
+import { threadedPart } from '../threads.js';
 
 const { N, FT, T_TARGET, EVENTS, SET_A, SET_B } = SIM;
 // geometry (units of 100 mm)
@@ -142,7 +143,7 @@ export default {
     const bolts = Array.from({ length: N }, (_, i) => {
       const n = i + 1, a = boltAngle(n), [y, z] = polar(BC, a);
       const mat = toon('#c3ccd8');
-      const stud = part(cylX(STUD_R, STUD_X0, STUD_X1, 20).translate(0, y, z), mat, { edges: false });
+      const stud = threadedPart(kit, [{ a: [STUD_X0, y, z], b: [STUD_X1, y, z], r: STUD_R, p: STUD_R * 2 / 9 }], mat);   // 1-1/8-8UN
       const nutL = part(cylX(NUT_RC, -T_FL - NUT_H, -T_FL, 6), M.dark, { edges: 20 });
       const nutLg = new THREE.Group(); nutLg.add(nutL); nutLg.position.set(0, y, z);
       const nutR = new THREE.Group();

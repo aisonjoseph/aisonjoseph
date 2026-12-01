@@ -10,6 +10,7 @@
    shortened (real AES units are often 4 to 10 shell diameters long) so it fits the sheet.
    ========================================================================= */
 import { HUES, mod, smooth } from '../kit.js';
+import { threadedPart } from '../threads.js';
 
 // ---------- dimensions (scene units) ----------
 const RS = 0.6;            // shell bore radius
@@ -170,10 +171,10 @@ export default {
       out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       return out;
     }
-    const boltRing = (n, r, x0, x1, rb = 0.022) => part(merge(Array.from({ length: n }, (_, k) => {
-      const a = (k + 0.5) / n * Math.PI * 2;
-      return cylX(rb, x0, x1, 8).translate(0, r * Math.cos(a), r * Math.sin(a));
-    })), M.dark, { edges: false });
+    const boltRing = (n, r, x0, x1, rb = 0.022) => threadedPart(kit, Array.from({ length: n }, (_, k) => {
+      const a = (k + 0.5) / n * Math.PI * 2, y = r * Math.cos(a), z = r * Math.sin(a);
+      return { a: [x0, y, z], b: [x1, y, z], r: rb };
+    }), M.dark);
     function glassShell(r, x0, x1, parent) {                 // see-through barrel with dashed end rings
       const geo = cylX(r, x0, x1, 64, true);
       const m = new THREE.Mesh(geo, M.glass); m.renderOrder = 2;

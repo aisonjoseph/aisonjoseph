@@ -5,6 +5,7 @@
    Units: 1 = 100 mm. x is the pipe axis, y is up (stem), z is towards the viewer.
    ========================================================================= */
 import * as THREE from 'three';
+import { threadedPart } from './threads.js';
 export { THREE };
 
 export const INK = '#161b26';
@@ -99,7 +100,7 @@ export function ovalFlangeY(ax, az, y0, y1, rIn = 0, holes = []) {
   return new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, y0, 0);
 }
 /** studs and nuts at explicit [x, z] positions */
-export const studsAt = (pts, y0, y1, rb = 0.045) => part(merge(pts.map(([x, z]) => cylY(rb, y0, y1, 10).translate(x, 0, z))), M.dark, { edges: false });
+export const studsAt = (pts, y0, y1, rb = 0.045) => threadedPart(TK, pts.map(([x, z]) => ({ a: [x, y0, z], b: [x, y1, z], r: rb })), M.dark);
 export const nutsAt = (pts, y0, h = 0.09, af = 0.16) => part(merge(pts.map(([x, z]) => cylY(af / Math.sqrt(3), y0, y0 + h, 6).translate(x, 0, z))), M.dark, { edges: 20 });
 export const ring = (n, r, phase = 0.5) => Array.from({ length: n }, (_, k) => { const a = (k + phase) / n * Math.PI * 2; return [r * Math.cos(a), r * Math.sin(a)]; });
 export function merge(geos) {
@@ -141,14 +142,15 @@ export function flangedEnds(L, bore = FL.BORE) {
 }
 /** vertical studs with hex nuts on a bolt circle */
 export function studsY(n, r, y0, y1, rb = 0.05, phase = 0.5) {
-  return part(merge(ring(n, r, phase).map(([x, z]) => cylY(rb, y0, y1, 10).translate(x, 0, z))), M.dark, { edges: false });
+  return threadedPart(TK, ring(n, r, phase).map(([x, z]) => ({ a: [x, y0, z], b: [x, y1, z], r: rb })), M.dark);
 }
 export function nutsY(n, r, y0, h = 0.09, af = 0.17, phase = 0.5) {
   return part(merge(ring(n, r, phase).map(([x, z]) => cylY(af / Math.sqrt(3), y0, y0 + h, 6).translate(x, 0, z))), M.dark, { edges: 20 });
 }
 export function studsX(n, r, x0, x1, rb = 0.045, phase = 0.5) {
-  return part(merge(ring(n, r, phase).map(([y, z]) => cylX(rb, x0, x1, 10).translate(0, y, z))), M.dark, { edges: false });
+  return threadedPart(TK, ring(n, r, phase).map(([y, z]) => ({ a: [x0, y, z], b: [x1, y, z], r: rb })), M.dark);
 }
+const TK = { THREE, part, lineMat };   // what threadedPart needs from a kit
 export function handwheel(r, y, spokes = 3) {
   const g = new THREE.Group();
   g.add(part(new THREE.TorusGeometry(r, 0.045, 10, 64).rotateX(Math.PI / 2).translate(0, y, 0), M.dark, { edges: false }));

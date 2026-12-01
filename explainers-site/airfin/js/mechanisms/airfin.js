@@ -13,6 +13,7 @@
    Scene units: 1 = 100 mm; tube length drawn short.
    ========================================================================= */
 import { HUES, smooth, clamp01 } from '../kit.js';
+import { threadedPart } from '../threads.js';
 
 const XT = 6.0, XB = 7.4;                     // tubesheet inner face, header outer face
 const HY = 1.35, HZ = 2.6, WALL = 0.15;       // header box half-height / half-width
@@ -136,7 +137,7 @@ export default {
     const boltPts = [];
     for (let i = 0; i <= 10; i++) { const z = -HZ - 0.15 + i * (2 * HZ + 0.3) / 10; boltPts.push([HY + 0.15, z], [-HY - 0.15, z]); }
     for (let i = 1; i < 5; i++) { const y = -HY - 0.15 + i * (2 * HY + 0.3) / 5; boltPts.push([y, HZ + 0.15], [y, -HZ - 0.15]); }
-    const covBolts = part(merge(boltPts.map(([y, z]) => cylX(0.045, -XB - 0.3, -XB + 0.25, 8).translate(0, y, z))), M.dark, { edges: false }); bundle.add(covBolts);
+    const covBolts = threadedPart(kit, boltPts.map(([y, z]) => ({ a: [-XB - 0.3, y, z], b: [-XB + 0.25, y, z], r: 0.045 })), M.dark); bundle.add(covBolts);
 
     // ---------- finned tubes: core tube plus fin envelope with fin rings drawn as lines ----------
     const finMat = toon('#e4e9f0');
