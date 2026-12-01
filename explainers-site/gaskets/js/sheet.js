@@ -668,7 +668,7 @@ function buildDom(mech, figure) {
         <dl class="readout" id="readout"></dl>
       </section>
       <section class="block instr-panel">
-        <div class="block-head"><span class="ph-n">B</span><span>Instruments</span></div>
+        <div class="block-head"><span class="ph-n">B</span><span>${mech.gauge || mech.plot ? 'Instruments' : 'Controls'}</span></div>
         ${mech.gauge ? `<div class="gauge-wrap"><svg class="gauge" id="gauge" viewBox="0 0 200 150"></svg><div class="gauge-read"><b id="gaugeVal"></b><span>${esc(mech.gauge.unit)}</span></div></div>` : ''}
         <div class="ctrl">
           <div class="ctrl-row"><label for="drive">${esc(D.inputLabel)}</label><span id="driveVal"></span></div>

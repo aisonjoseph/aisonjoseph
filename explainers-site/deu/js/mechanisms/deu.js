@@ -153,10 +153,7 @@ export default {
   },
   speeds: [4, 2, 1],
   speed: 2,
-  gauge: { max: 100, minor: 5, major: 20, label: 'ASSEMBLED · %', unit: '%',
-    value: (s) => (100 * partsIn(s.phi[0])) / TOTAL_PARTS, readout: (v) => Math.round(v) },
-  plot: { label: 'Parts in place vs build progress', x: (phi) => phi / 360, y: (phi) => partsIn(phi),
-    yUnit: 'parts', xTicks: ['start', 'progress', 'done'], yMin: TOTAL_PARTS },
+  // no gauge or plot: the instruments were removed at AISON's request (2026-12-01)
   chart: {
     label: 'Build chart',
     note: 'Drag to scrub through the build. Each tick is one step.',
