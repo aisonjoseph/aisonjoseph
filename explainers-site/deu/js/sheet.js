@@ -600,6 +600,8 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
       if (tw.t >= 1) state.tween = null;
     } else if (state.playing) {
       state.theta += D.degPerSec(state.rate) / state.slow * dt;
+      // holdAtEnd: stop on the finished assembly instead of starting over (it keeps running, e.g. the flow)
+      if (mech.holdAtEnd && state.theta >= CYCLE - 0.01) { state.theta = CYCLE - 0.01; setPlaying(false); }
     }
     for (let i = 0; i < N; i++) state.phi[i] = phiOf(i);
     model.pose(state.theta, dt, state);

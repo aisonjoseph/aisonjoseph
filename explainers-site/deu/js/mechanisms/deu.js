@@ -142,6 +142,7 @@ export default {
       text: 'Cover and lock ring go in together; the ring turns into the buttress thread while the cover stays still. Pressure on the diaphragm goes through the channel cover flange into the threaded ring and its threads, so the bolts only seal. Outer push rods and bolts seat the diaphragm gasket; inner push bolts drive rods through the cover onto the inner compression ring, diaphragm and backing ring, which sits over the split-ring bolt heads, and through the split ring and compression sleeve down to the tubesheet gasket, and can be retightened in service.' },
   ],
   bounds: () => PH,
+  holdAtEnd: true,                                 // stop on 'Ready for service' so the flow keeps running
   timeWarp: [[0, 0], [54, 110], [360, 360]],      // the bundle takes 15 % of the progress strip (inner 0-110 shown as 0-54)
   instances: { count: 1, label: 'Exchanger', short: 'HX', offset: [0] },
   driver: {
@@ -669,19 +670,88 @@ export default {
     const exDx = (o) => { const e = exFor.get(o); return e ? e.dx * exOf(e.k) : 0; };
 
     // ================= flow once in service =================
+    // Animated flow lines (dashes that travel along each streamline, coloured by temperature), arrowheads
+    // riding the lines and a few dots. Runs on wall-clock time once the unit is in service.
     const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+    const flowMat = (cIn, cOut, len) => new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uLen: { value: len }, uA: { value: new THREE.Color(cIn) }, uB: { value: new THREE.Color(cOut) } },
+      vertexShader: 'varying float vU; void main() { vU = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uTime, uOpacity, uLen; uniform vec3 uA, uB; varying float vU;
+        void main() {
+          float s = fract(vU * uLen / 0.32 - uTime);
+          float dash = smoothstep(0.0, 0.12, s) * (1.0 - smoothstep(0.5, 0.62, s));
+          gl_FragColor = vec4(mix(uA, uB, vU), uOpacity * (0.22 + 0.78 * dash));
+        }`,
+      transparent: true, depthTest: false, depthWrite: false,
+    });
+    const coneGeo = new THREE.ConeGeometry(0.035, 0.1, 10).rotateZ(-Math.PI / 2);   // points along +x
+    const flows = [];
+    function flowLine(pts, cIn, cOut, { r = 0.011, arrows = 3, speed = 0.55 } = {}) {
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      const len = curve.getLength();
+      const mat = flowMat(cIn, cOut, len);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.ceil(len * 40), r, 6, false), mat);
+      mesh.renderOrder = 4; root.add(mesh);
+      const heads = Array.from({ length: arrows }, (_, k) => {
+        const m = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: cIn, transparent: true, depthTest: false, depthWrite: false }));
+        m.renderOrder = 5; m.userData.t0 = k / arrows; root.add(m); return m;
+      });
+      const f = { curve, len, mat, mesh, heads, speed, cIn: new THREE.Color(cIn), cOut: new THREE.Color(cOut), t: Math.random() };
+      flows.push(f);
+      return f;
+    }
+    const fp = new THREE.Vector3(), ft = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0);
+    function runFlows(time, on) {
+      for (const f of flows) {
+        f.mesh.visible = on > 0.01;
+        f.mat.uniforms.uOpacity.value = on * 0.95;
+        f.mat.uniforms.uTime.value = time * f.speed / 0.32;                  // dashes travel at f.speed units a second
+        f.heads.forEach((m) => {
+          m.visible = on > 0.01;
+          if (!m.visible) return;
+          const u = (m.userData.t0 + time * f.speed / f.len) % 1;
+          f.curve.getPointAt(u, fp); f.curve.getTangentAt(u, ft);
+          m.position.copy(fp); m.quaternion.setFromUnitVectors(X1, ft);
+          m.material.color.copy(f.cIn).lerp(f.cOut, u); m.material.opacity = on;
+        });
+      }
+    }
+    // tube side: cold in at the bottom nozzle, along the lower tube legs, round the U-bends, back along the upper legs, out at the top
+    const TUBE_IN = '#2f7de1', TUBE_OUT = '#9b6ee0', SHELL_IN = '#e5482f', SHELL_OUT = '#f2a33a';
+    for (const [y, z] of [[0.17, -0.3], [0.3, 0], [0.4, 0.3], [0.26, -0.12], [0.35, 0.16]]) {
+      flowLine([V(-0.6, -1.15, 0), V(-0.6, -0.62, 0), V(-0.42, -y, z * 0.5), V(-0.1, -y, z), V(1.5, -y, z), V(3.5, -y, z), V(XB, -y, z),
+        V(XB + y * 0.7, -y * 0.7, z), V(XB + y, 0, z), V(XB + y * 0.7, y * 0.7, z), V(XB, y, z), V(3.5, y, z), V(1.5, y, z), V(-0.1, y, z),
+        V(-0.42, y, z * 0.5), V(-0.6, 0.62, 0), V(-0.6, 1.15, 0)], TUBE_IN, TUBE_OUT, { arrows: 4 });
+    }
+    // shell side: hot in at the far nozzle, zig-zag over and under the baffle cuts, out at the near nozzle
+    for (const [z, a] of [[0.32, 0.36], [0, 0.42], [-0.32, 0.3]]) {
+      const zig = [V(4.25, 1.15, 0), V(4.25, 0.45, z * 0.5)];
+      for (let k = BAFFLES.length - 1; k >= 0; k--) {
+        const y = cutTop(k) ? a : -a;
+        zig.push(V(BAFFLES[k] + 0.3, 0, z), V(BAFFLES[k], y, z));
+      }
+      zig.push(V(0.6, 0, z), V(0.45, -0.45, z * 0.5), V(0.45, -1.15, 0));
+      flowLine(zig, SHELL_IN, SHELL_OUT, { arrows: 4, speed: 0.45 });
+    }
+    // a few dots riding along, as before
     const tubeFlow = stream([V(-0.6, -1.1), V(-0.6, -0.5), V(-0.3, -0.3), V(1.5, -0.3), V(3.5, -0.3), V(XB, -0.3),
       V(XB + 0.3, 0), V(XB, 0.3), V(3.5, 0.3), V(1.5, 0.3), V(-0.3, 0.3), V(-0.6, 0.5), V(-0.6, 1.1)],
-    HUES.blue, { count: 70, size: 6, parent: root });
+    HUES.blue, { count: 40, size: 5, parent: root });
     const zig = [V(4.25, 1.1, 0.3), V(4.25, 0.35, 0.3)];
     for (let k = BAFFLES.length - 1; k >= 0; k--) {
       const y = cutTop(k) ? 0.4 : -0.4;
       zig.push(V(BAFFLES[k] + 0.25, 0, 0.3), V(BAFFLES[k], y, 0.3));
     }
     zig.push(V(0.45, -0.1, 0.3), V(0.45, -1.1, 0.3));
-    const shellFlow = stream(zig, HUES.red, { count: 70, size: 6, parent: root });
+    const shellFlow = stream(zig, HUES.red, { count: 40, size: 5, parent: root });
     for (const f of [tubeFlow, shellFlow]) f.mat.depthTest = false;
-
+    // legend, shown with the flow
+    const legend = document.createElement('div');
+    legend.className = 'flow-key';
+    legend.innerHTML = `<b>Flow in service</b><span><i style="background:linear-gradient(90deg,${TUBE_IN},${TUBE_OUT})"></i>Tube side: cold in (bottom nozzle), warmer out (top)</span>`
+      + `<span><i style="background:linear-gradient(90deg,${SHELL_IN},${SHELL_OUT})"></i>Shell side: hot in (far nozzle), cooler out (near)</span>`;
+    document.body.appendChild(legend);
+    let flowTime = 0;
 
     // ---------- pose ----------
     let last = null, capsOn = true, secOn = false;
@@ -737,11 +807,14 @@ export default {
       show(innerBolts, phi, 308); innerBolts.position.x = -(1 - P(308, 320)) * 0.5 + exDx(innerBolts);
       show(outerBolts, phi, 322); outerBolts.position.x = -(1 - P(322, 340)) * 0.5 + exDx(outerBolts);
       const on = state.layers.flow ? P(344, 350) * (1 - ex) : 0;
-      for (const f of [tubeFlow, shellFlow]) { f.mat.opacity = on * 0.9; f.points.visible = on > 0.01; }
-      let d = last == null ? 0 : theta - last;
-      if (Math.abs(d) > 90) d = 0;
+      for (const f of [tubeFlow, shellFlow]) { f.mat.opacity = on * 0.8; f.points.visible = on > 0.01; }
       last = theta;
-      if (on > 0.01) { tubeFlow.advance(d * 0.012); shellFlow.advance(d * 0.009); }
+      // in service the fluids keep moving on wall-clock time, playing or paused (slow motion slows them too)
+      const sl = window.__sheet?.state.slow ?? 1, fdt = on > 0.01 ? dt / Math.max(1, sl / 2) : 0;
+      flowTime += fdt;
+      runFlows(flowTime, on);
+      if (on > 0.01) { tubeFlow.advance(fdt * 0.09); shellFlow.advance(fdt * 0.07); }
+      legend.classList.toggle('on', on > 0.5);
     }
 
     // ---------- callouts: one numbering (the drawing's names), three label sets ----------
