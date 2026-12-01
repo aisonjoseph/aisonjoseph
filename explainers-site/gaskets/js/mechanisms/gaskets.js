@@ -492,8 +492,49 @@ export default {
       const off = kit.camera.position.clone().sub(ctl.target);
       ctl.target.copy(home.target); kit.camera.position.copy(home.target).add(off);
     });
-    const hint = document.createElement('div'); hint.className = 'gk-hint';
-    hint.innerHTML = '<b>Scroll</b> assemble · <b>Shift+drag</b> move · <b>Ctrl+scroll</b> zoom · <b>Double-click</b> recentre';
+    const recentre = () => { const off = kit.camera.position.clone().sub(ctl.target); ctl.target.copy(home.target); kit.camera.position.copy(home.target).add(off); };
+    // ---------- touch: one-finger swipe up/down assembles, sideways orbits, pinch zooms, two-finger drag pans, double-tap recentres ----------
+    // decided in the first few pixels; a vertical swipe is kept from OrbitControls by a capture listener on the stage
+    const touches = new Map();
+    let tMode = null, tLastY = 0, tStart = null, lastTap = 0;
+    stageEl0.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      touches.set(e.pointerId, true);
+      if (touches.size === 1) { tMode = 'pending'; tStart = { x: e.clientX, y: e.clientY, t: performance.now() }; tLastY = e.clientY; }
+      else tMode = 'multi';                                              // pinch / pan: OrbitControls
+    }, { capture: true });
+    stageEl0.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' || !touches.has(e.pointerId) || touches.size !== 1) return;
+      const dx = e.clientX - tStart.x, dy = e.clientY - tStart.y;
+      if (tMode === 'pending') {
+        if (Math.hypot(dx, dy) < 8) { e.stopPropagation(); return; }    // not decided yet: hold the view still
+        tMode = Math.abs(dy) > Math.abs(dx) ? 'build' : 'orbit';
+        tLastY = e.clientY;
+        if (tMode === 'build') { window.__sheet?.setPlaying(false); state.tween = null; }
+      }
+      if (tMode === 'build') {
+        e.stopPropagation();
+        // swipe up runs the build forward: about 80 px per step, 400 px per gasket
+        wheelTo = Math.min(CYC - 0.01, Math.max(0, (wheelTo ?? state.theta) + (tLastY - e.clientY) * 0.25));
+        tLastY = e.clientY;
+      }
+    }, { capture: true });
+    const tEnd = (e) => {
+      if (e.pointerType !== 'touch') return;
+      touches.delete(e.pointerId);
+      if (e.type === 'pointerup' && tMode === 'pending' && tStart && performance.now() - tStart.t < 250) {
+        const now = performance.now();
+        if (now - lastTap < 320) { recentre(); lastTap = 0; } else lastTap = now;
+      }
+      if (!touches.size) tMode = null;
+    };
+    stageEl0.addEventListener('pointerup', tEnd, { capture: true });
+    stageEl0.addEventListener('pointercancel', tEnd, { capture: true });
+    const touchUI = matchMedia('(hover: none)').matches;
+    const hint = document.createElement('div'); hint.className = 'gk-hint' + (touchUI ? ' touch' : '');
+    hint.innerHTML = touchUI
+      ? '<b>Swipe up/down</b> assemble · <b>Drag sideways</b> turn · <b>Pinch</b> zoom · <b>Two fingers</b> move · <b>Double-tap</b> recentre'
+      : '<b>Scroll</b> assemble · <b>Shift+drag</b> move · <b>Ctrl+scroll</b> zoom · <b>Double-click</b> recentre';
     (document.querySelector('.fig-head .status') || panel).appendChild(hint);
 
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
