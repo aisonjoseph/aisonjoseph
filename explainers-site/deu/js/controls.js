@@ -87,6 +87,7 @@ export function addControls(sheet) {
     + '@media (max-width:1100px){.mouse-hint:not(.touch){display:none}}'
     + '.mouse-hint.touch{white-space:normal;display:block;margin:6px 0 0}';
   document.head.appendChild(css);
-  const bar = touchUI ? (document.querySelector('.fig-head') || document.querySelector('.topbar')) : (document.querySelector('.topbar .toggles') || document.querySelector('.fig-head .status'));
-  touchUI ? bar?.appendChild(hint) : bar?.prepend(hint);
+  const fl = document.querySelector('.fl-hint');          // float layout: hint sits in the bottom bar
+  const bar = fl || (touchUI ? (document.querySelector('.fig-head') || document.querySelector('.topbar')) : (document.querySelector('.topbar .toggles') || document.querySelector('.fig-head .status')));
+  touchUI || fl ? bar?.appendChild(hint) : bar?.prepend(hint);
 }

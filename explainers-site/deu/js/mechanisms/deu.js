@@ -170,7 +170,7 @@ export default {
     { label: 'Cutaway', run: () => { setLayer('explode', false); setLayer('section', true); window.__sheet?.jumpTo(352, 0); } },
     { label: 'Closure parts', run: () => { setLayer('section', false); setLayer('explode', true); window.__sheet?.jumpTo(352, 0); } },
   ],
-  view: { target: [-0.9, 0, 0], dir: [-0.45, 0.42, 1], radius: 5.0, radiusFigure: 4.9, radiusCompact: 7.6, minDist: 3, maxDist: 60,
+  view: { target: [-0.9, 0, 0], dir: [-0.45, 0.42, 1], radius: 5.0, radiusFigure: 4.9, radiusFloat: 3.4, radiusFloatCompact: 4.6, radiusCompact: 7.6, minDist: 3, maxDist: 60,
     box: [[-6.25, -1.15, -0.95], [4.1, 1.05, 0.95]] },
   compactCallouts: [1, 2, 5, 8, 11, 14, 15, 18, 21],
 

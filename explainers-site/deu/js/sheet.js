@@ -22,6 +22,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
   const layoutName = forcedLayout || q.get('layout') || document.body.dataset.layout || mech.meta.layout || 'sheet';
   document.body.dataset.layout = layoutName;
   const figure = layoutName === 'figure';
+  const float = layoutName === 'float';         // full-screen model, floating panels
   const N = mech.instances.count;
   const CYCLE = mech.cycle;
   const EPS = CYCLE / 180;                       // land a hair inside a phase, not on its edge
@@ -31,7 +32,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
   if (mech.meta.pageTitle) document.title = mech.meta.pageTitle;
 
   /* ---------------- DOM ---------------- */
-  buildDom(mech, figure);
+  if (float) buildFloatDom(mech); else buildDom(mech, figure);
 
   /* ---------------- state ---------------- */
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -159,6 +160,24 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
   }
   applyLayers();
 
+  if (float) {     // panel show / hide, about box, step card fold, view menu on small screens
+    const relayout = () => requestAnimationFrame(layout);
+    const bare = (on) => { document.body.classList.toggle('fl-bare', on); $('flBare').setAttribute('aria-pressed', String(on)); relayout(); };
+    $('flBare').addEventListener('click', () => bare(true));
+    $('flShow').addEventListener('click', () => bare(false));
+    addEventListener('keydown', (e) => {
+      if (e.target.closest('input, textarea')) return;
+      if (e.key === 'h' || e.key === 'H') bare(!document.body.classList.contains('fl-bare'));
+      if (e.key === 'Escape') { $('flAbout').hidden = true; $('flTitle').setAttribute('aria-expanded', 'false'); }
+    });
+    $('flTitle').addEventListener('click', () => { const a = $('flAbout'); a.hidden = !a.hidden; $('flTitle').setAttribute('aria-expanded', String(!a.hidden)); });
+    $('flAboutClose').addEventListener('click', () => { $('flAbout').hidden = true; $('flTitle').setAttribute('aria-expanded', 'false'); });
+    $('flFold').addEventListener('click', () => { const c = document.querySelector('.fl-step').classList.toggle('folded'); $('flFold').setAttribute('aria-expanded', String(!c)); relayout(); });
+    $('flView').addEventListener('click', () => { const o = document.querySelector('.fl-tools').classList.toggle('open'); $('flView').setAttribute('aria-expanded', String(o)); });
+    $('flPace').addEventListener('click', () => { const o = $('flPaceBox').hidden = !$('flPaceBox').hidden; $('flPace').setAttribute('aria-expanded', String(!o)); });
+    if (innerWidth <= 960) document.querySelector('.fl-step').classList.add('folded');
+  }
+
   /* ---------------- phase panel / status ---------------- */
   let shownPhase = -1;
   const roBox = $('readout');
@@ -249,13 +268,13 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
       if (pr.width) { plot.width = Math.round(pr.width * 2); plot.height = Math.round(pr.height * 2); }
     }
   }
-  const GUT = 52;
+  const GUT = float ? 0 : 52;
   const rowCount = () => N;
   function drawChart() {
     const W = chartW, H = chartH, ctx = cctx;
     if (!W) return;
     ctx.clearRect(0, 0, W, H);
-    const top = 4, axisH = 16, rowH = (H - top - axisH) / rowCount();
+    const top = float ? 0 : 4, axisH = float ? 0 : 16, rowH = (H - top - axisH) / rowCount();
     const xOf = (deg) => GUT + (W - GUT - 6) * deg / CYCLE;
     const b = bounds();
     ctx.font = '500 10px Geist Mono';
@@ -265,7 +284,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
       const focus = i === state.focus;
       const off = mech.instances.offset?.[i] ?? 0;
       ctx.fillStyle = focus ? INK_HEX : 'rgba(22,27,38,.5)';
-      ctx.fillText(N > 1 ? `${mech.instances.short.toUpperCase()} ${i + 1}` : mech.instances.short.toUpperCase(), 4, y + rowH / 2);
+      if (GUT) ctx.fillText(N > 1 ? `${mech.instances.short.toUpperCase()} ${i + 1}` : mech.instances.short.toUpperCase(), 4, y + rowH / 2);
       for (let s = 0; s < P.length; s++) {
         const len = mod((b[(s + 1) % b.length] ?? CYCLE) - b[s], CYCLE) || CYCLE;
         const start = mod(off + b[s], CYCLE);
@@ -296,7 +315,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     ctx.fillStyle = 'rgba(22,27,38,.5)';
     ctx.textAlign = 'center';
     const step = CYCLE / 8;
-    for (let d = 0; d <= CYCLE + 1e-6; d += step) {
+    for (let d = 0; axisH && d <= CYCLE + 1e-6; d += step) {
       const x = xOf(d);
       ctx.beginPath(); ctx.moveTo(x, H - axisH); ctx.lineTo(x, H - axisH + 4); ctx.stroke();
       if (W > 520 || Math.round(d / step) % 2 === 0) ctx.fillText(`${Math.round(d)}°`, Math.min(Math.max(x, GUT + 10), W - 16), H - 6);
@@ -307,6 +326,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - axisH); ctx.stroke();
     ctx.fillStyle = INK_HEX;
     ctx.beginPath(); ctx.moveTo(x - 5, 0); ctx.lineTo(x + 5, 0); ctx.lineTo(x, 6); ctx.fill();
+    if (float) { ctx.beginPath(); ctx.moveTo(x - 5, H); ctx.lineTo(x + 5, H); ctx.lineTo(x, H - 6); ctx.fill(); }
   }
   let scrubWasPlaying = false;
   function scrubAt(e) {
@@ -520,7 +540,14 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     camera.aspect = vw / vh;
     let fx = 0, fy = 0, fw = vw, fh = vh;
     const rect = (sel) => document.querySelector(sel)?.getBoundingClientRect();
-    if (figure) {
+    if (float) {
+      const hidden = document.body.classList.contains('fl-bare'), top = rect('.fl-top'), bar = rect('.fl-bar'), step = rect('.fl-step');
+      fy = hidden ? 12 : top.bottom - r.top + 6;
+      fh = (hidden ? vh - 12 : bar.top - r.top - 8) - fy;
+      document.body.style.setProperty('--flbar', `${bar.height}px`);
+      if (!hidden && innerWidth > 960 && step) { fx = step.right - r.left + 8; fw = vw - fx - 12; }
+      else if (!hidden && step && innerWidth <= 960) fh = step.top - r.top - 8 - fy;
+    } else if (figure) {
       const card = rect('.card'), head = rect('.fig-head'), foot = rect('.fig-foot');
       fx = card.left - r.left + 12; fw = card.width - 24;
       fy = (head ? head.bottom : card.top) - r.top + 8;
@@ -537,7 +564,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     const vFov = camera.fov * D2R;
     const tanV = Math.tan(vFov / 2) * (fh / vh);
     const tanH = Math.tan(vFov / 2) * camera.aspect * (fw / vw);
-    const radius = innerWidth < 700 ? (V.radiusCompact ?? V.radius * 1.2) : figure ? (V.radiusFigure ?? V.radius * 1.15) : V.radius;
+    const radius = float ? (innerWidth < 700 ? (V.radiusFloatCompact ?? (V.radiusFloat ?? V.radius) * 1.15) : (V.radiusFloat ?? V.radius)) : innerWidth < 700 ? (V.radiusCompact ?? V.radius * 1.2) : figure ? (V.radiusFigure ?? V.radius * 1.15) : float ? (V.radiusFloat ?? V.radius * 0.92) : V.radius;
     fitDist = radius / Math.min(tanV, tanH);
     fitDist = Math.min(Math.max(fitDist, controls.minDistance + 0.5), controls.maxDistance);
     kit.outlineMat.uniforms.uPx.value = (2 * Math.tan(vFov / 2) / vh) * 1.4;
@@ -698,4 +725,70 @@ function buildDom(mech, figure) {
         ${mech.chart?.note ? `<p class="chart-note">${esc(mech.chart.note)}</p>` : ''}
       </section>
     </main>`);
+}
+
+/* =========================================================================
+   float layout: the model fills the window, panels float over it
+   ========================================================================= */
+function buildFloatDom(mech) {
+  const m = mech.meta, P = mech.phases, D = mech.driver;
+  const layerBtns = [...(mech.layers || []), { key: 'callouts', label: 'Labels', on: true }, { key: 'orbit', label: 'Orbit', on: false }]
+    .map((l) => `<button class="tog${l.on !== false ? ' on' : ''}" data-layer="${l.key}" aria-pressed="${l.on !== false}">${esc(l.label)}</button>`).join('');
+  const speeds = mech.speeds.map((s) => `<button data-s="${s}"${s === (mech.speed ?? mech.speeds[1] ?? mech.speeds[0]) ? ' class="on"' : ''}>${speedLabel(s)}</button>`).join('');
+  const actions = (mech.actions || []).map((a, k) => `<button class="act" id="act${k}" type="button">${esc(a.label)}</button>`).join('');
+  document.body.insertAdjacentHTML('afterbegin', `
+    <div class="stage" id="stage"><canvas id="gl" aria-label="${esc(m.alt || 'Interactive 3D model')}"></canvas><svg class="leaders" id="leaders"></svg><div class="callouts" id="callouts"></div></div>
+    <header class="fl-top">
+      <button class="fl-title fl-panel" id="flTitle" type="button" aria-expanded="false" aria-controls="flAbout">
+        <b>${esc(m.fig)}</b><span>${esc(m.titleBlock?.title || '')}</span><i aria-hidden="true">i</i>
+      </button>
+      <button class="fl-viewbtn fl-panel" id="flView" type="button" aria-expanded="false">View</button>
+      <div class="fl-tools fl-panel">
+        <div class="toggles" role="group" aria-label="Layers">${layerBtns}</div>
+        ${actions ? `<div class="acts">${actions}</div>` : ''}
+        <button class="fl-barebtn" id="flBare" type="button" aria-pressed="false" title="Hide panels (H)">Hide panels <kbd>H</kbd></button>
+      </div>
+    </header>
+    <section class="fl-about fl-panel" id="flAbout" hidden>
+      <button class="fl-x" id="flAboutClose" type="button" aria-label="Close">&times;</button>
+      <p class="fl-cap">${esc(m.caption || '')}</p>
+      <h1>${m.title}</h1>
+      <p class="lede">${esc(m.lede)}</p>
+      <dl class="fl-tb"><div><dt>Dwg no.</dt><dd>${esc(m.titleBlock?.dwg || '')}</dd></div><div><dt>Scale</dt><dd>${esc(m.titleBlock?.scale || 'NTS')}</dd></div></dl>
+    </section>
+    <aside class="fl-step fl-panel" aria-live="polite">
+      <button class="fl-fold" id="flFold" type="button" aria-expanded="true" aria-label="Show or hide the step">
+        <span class="phase-num" id="phaseNum">01</span>
+        <span class="fl-fold-t"><span class="phase-name" id="phaseName">${esc(P[0].name)}</span><span class="phase-nick" id="phaseNick"></span></span>
+        <span class="fl-chev" aria-hidden="true"></span>
+      </button>
+      <div class="fl-step-body">
+        <p class="phase-text" id="phaseText"></p>
+        <ol class="phase-list" id="phaseList" style="grid-template-columns: repeat(${P.length}, 1fr)">
+          ${P.map((p, k) => `<li data-s="${k}" title="${esc(p.name)}"><i style="background:${p.color}"></i>${esc(p.list || p.nick)}</li>`).join('')}
+        </ol>
+        <dl class="readout" id="readout"></dl>
+      </div>
+    </aside>
+    <footer class="fl-bar fl-panel">
+      <div class="transport">
+        <button class="tbtn" id="prevBtn" title="Back one phase" aria-label="Back one phase">${ICON.prev}</button>
+        <button class="tbtn play" id="playBtn" aria-label="Pause">${ICON.pause}${ICON.play}</button>
+        <button class="tbtn" id="nextBtn" title="Forward one phase" aria-label="Forward one phase">${ICON.next}</button>
+      </div>
+      <div class="fl-prog">
+        <div class="fl-prog-head"><span>${esc(mech.chart?.label || 'Progress')}</span><span class="fl-hint"></span></div>
+        <canvas id="chart" aria-label="${esc(mech.chart?.note || 'Drag to scrub')}"></canvas>
+      </div>
+      <div class="seg" id="slowSeg" role="group" aria-label="Speed">${speeds}</div>
+      <div class="fl-pace">
+        <button class="fl-pacebtn" id="flPace" type="button" aria-expanded="false" title="${esc(D.inputLabel)}">${esc(D.inputLabel)}</button>
+        <div class="fl-pacebox fl-panel" id="flPaceBox" hidden>
+          <div class="ctrl-row"><label for="drive">${esc(D.inputLabel)}</label><span id="driveVal"></span></div>
+          <input type="range" id="drive" min="0" max="100">
+          ${D.inputHint ? `<p class="hint">${esc(D.inputHint)}</p>` : ''}
+        </div>
+      </div>
+    </footer>
+    <button class="fl-show" id="flShow" type="button">Show panels <kbd>H</kbd></button>`);
 }
