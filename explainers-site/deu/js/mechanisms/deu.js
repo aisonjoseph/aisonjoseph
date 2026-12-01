@@ -190,6 +190,39 @@ export default {
     const circle = (n, r, f, phase = 0.5) => Array.from({ length: n }, (_, k) => { const a = (k + phase) / n * Math.PI * 2; return f(r * Math.cos(a), r * Math.sin(a)); });
     const holesOn = (n, r, rh, phase) => circle(n, r, (y, z) => [y, z, rh], phase);
     const rodRing = (n, r, x0, x1, rb, mat = M.dark, phase = 0.5) => part(merge(circle(n, r, (y, z) => cylX(rb, x0, x1, 8).translate(0, y, z), phase)), mat, { edges: false });
+    // a threaded rod along x: 60-degree helical thread, rows alternate root and crest, one pitch per turn (pitch illustrative)
+    function threadX(rc, rr, x0, x1, p, N = 10) {
+      const len = x1 - x0, rows = Math.ceil(len / (p / 2)) + 6, pos = [], idx = [];
+      for (let k = 0; k < rows; k++) for (let j = 0; j <= N; j++) {
+        const t = j / N, x = Math.min(len / 2, Math.max(-len / 2, -len / 2 - 1.5 * p + k * p / 2 + p * t)), r = k % 2 ? rc : rr;
+        pos.push(x, r * Math.cos(2 * Math.PI * t), r * Math.sin(2 * Math.PI * t));
+      }
+      for (let k = 0; k < rows - 1; k++) for (let j = 0; j < N; j++) { const a = k * (N + 1) + j, c = a + N + 1; idx.push(a, a + 1, c + 1, a, c + 1, c); }
+      for (const e of [-1, 1]) {                              // flat ends
+        const c0 = pos.length / 3; pos.push(e * len / 2, 0, 0);
+        for (let j = 0; j <= N; j++) { const t = j / N; pos.push(e * len / 2, rr * Math.cos(2 * Math.PI * t), rr * Math.sin(2 * Math.PI * t)); }
+        for (let j = 0; j < N; j++) e > 0 ? idx.push(c0, c0 + j + 1, c0 + j + 2) : idx.push(c0, c0 + j + 2, c0 + j + 1);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      return at(g, (x0 + x1) / 2);
+    }
+    // bolts threaded from x0 to xt (then plain to x1), with ink along each thread crest
+    const threadInk = new THREE.LineBasicMaterial({ color: lineMat.color, transparent: true, opacity: 0.55 });
+    function threadedRing(n, r, x0, xt, x1, rb, mat = M.dark, phase = 0.5) {
+      const p = rb * 2 / 7, rr = rb - 0.6 * p, N = 10, len = xt - x0, crest = [];
+      const g = part(merge(circle(n, r, (y, z) => {
+        const geos = [threadX(rb, rr, x0, xt, p, N).translate(0, y, z)];
+        if (x1 > xt + 1e-4) geos.push(cylX(rr, xt, x1, 10).translate(0, y, z));
+        for (let q = 0; q < Math.ceil((len / p + 1) * N); q++) {      // crest helix (odd rows of threadX)
+          const A = [q, q + 1].map((i) => { const t = i / N; return [x0 - p + p * t, y + (rb + 0.0006) * Math.cos(2 * Math.PI * t), z + (rb + 0.0006) * Math.sin(2 * Math.PI * t)]; });
+          if (A[0][0] < x0 + 0.002 || A[1][0] > xt - 0.002) continue;
+          crest.push(...A[0], ...A[1]);
+        }
+        return merge(geos);
+      }, phase)), mat, { edges: false });
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(crest, 3)), threadInk));
+      return g;
+    }
     function glass(geo, parent, threshold = 30) {
       const m = new THREE.Mesh(geo, M.glass); m.renderOrder = 2;
       const gh = ghost(geo, threshold);
@@ -310,8 +343,8 @@ export default {
     const mark = markLine(0.2, 0.47); mark.position.x = X_MOUTH - 0.025; mark.rotation.x = Math.PI / 12;
     lock.add(mark);
     root.add(lock);
-    const pushRods = rodRing(12, R_INNER, X_MOUTH - 0.12, -1.19, 0.022, M.valve, 0);
-    const outerBolts = rodRing(20, R_OUTER, X_MOUTH - 0.18, X_THREAD_IN, 0.021, M.dark, 0.5);
+    const pushRods = threadedRing(12, R_INNER, X_MOUTH - 0.12, X_THREAD_IN, -1.19, 0.022, M.valve, 0);
+    const outerBolts = threadedRing(20, R_OUTER, X_MOUTH - 0.18, X_THREAD_IN, X_THREAD_IN, 0.021, M.dark, 0.5);
     root.add(pushRods, outerBolts);
 
     // ================= flow once in service =================
