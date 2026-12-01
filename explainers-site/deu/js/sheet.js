@@ -54,7 +54,12 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
   };
   const bounds = () => (mech.bounds ? mech.bounds(state) : P.map((_, k) => (k * CYCLE) / P.length));
   const phaseOf = (phi, b = bounds()) => { let k = 0; for (let j = 0; j < b.length; j++) if (phi >= b[j]) k = j; return k; };
-  const phiOf = (i, theta = state.theta) => mod(theta - (mech.instances.offset?.[i] ?? 0), CYCLE);
+  // optional time warp: mech.timeWarp = [[shown, inner], ...] knots from [0, 0] to [CYCLE, CYCLE]. The progress strip,
+  // scrubbing and playback run on the shown scale; the mechanism, its bounds and markers stay on the inner one.
+  const WK = mech.timeWarp;
+  const lerpK = (v, i, o) => { if (!WK) return v; for (let k = 1; k < WK.length; k++) if (v <= WK[k][i] || k === WK.length - 1) { const [a, b] = [WK[k - 1], WK[k]]; return a[o] + (b[o] - a[o]) * (v - a[i]) / ((b[i] - a[i]) || 1); } return v; };
+  const toInner = (u) => lerpK(u, 0, 1), toShown = (p) => lerpK(p, 1, 0);
+  const phiOf = (i, theta = state.theta) => toInner(mod(theta - (mech.instances.offset?.[i] ?? 0), CYCLE));
   const api = { state, phaseOf, phiOf, bounds, cycle: CYCLE };
 
   /* ---------------- 3D ---------------- */
@@ -83,8 +88,8 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
   playBtn.addEventListener('click', () => { state.tween = null; setPlaying(!state.playing); });
 
   function jumpTo(phiTarget, dir = 0) {
-    const cur = state.phi[state.focus];
-    let d = mod(phiTarget - cur, CYCLE);
+    const cur = toShown(state.phi[state.focus]);
+    let d = mod(toShown(phiTarget) - cur, CYCLE);
     if (dir < 0 && d > 0) d -= CYCLE;                 // stepping back always goes back
     else if (dir === 0 && d > CYCLE / 2) d -= CYCLE;  // clicked phase: shortest way round
     state.tween = { from: state.theta, to: state.theta + d, t: 0, dur: 0.5 + (Math.abs(d) / CYCLE) * 0.9 };
@@ -193,7 +198,9 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
       shownPhase = s;
       const d = P[s];
       const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
-      set('phaseNum', String(s + 1).padStart(2, '0'));
+      const skip = P.slice(0, s).filter((p) => p.hidden).length;
+      set('phaseNum', String(s + 1 - skip).padStart(2, '0'));
+      document.body.classList.toggle('phase-hidden', !!d.hidden);
       set('phaseName', d.name);
       set('phaseNick', `"${d.nick}"`);
       set('phaseText', d.text);
@@ -290,7 +297,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
         const start = mod(off + b[s], CYCLE);
         const segs = start + len > CYCLE ? [[start, CYCLE], [0, start + len - CYCLE]] : [[start, start + len]];
         segs.forEach(([a, z]) => {
-          const x0 = xOf(a), x1 = xOf(z);
+          const x0 = xOf(toShown(a)), x1 = xOf(toShown(z));
           ctx.fillStyle = P[s].color;
           ctx.globalAlpha = focus ? 0.92 : 0.28;
           ctx.fillRect(x0 + 1, y + 3, Math.max(0, x1 - x0 - 2), rowH - 6);
@@ -303,7 +310,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
       }
       for (const m of mech.chart?.markers || []) {
         const at = typeof m.at === 'function' ? m.at(state) : m.at;
-        const sx = xOf(mod(off + at, CYCLE));
+        const sx = xOf(toShown(mod(off + at, CYCLE)));
         ctx.strokeStyle = focus ? '#ffffff' : INK_HEX; ctx.lineWidth = 1.4;
         ctx.beginPath();
         if (m.kind === 'spark') { ctx.moveTo(sx - 3, y + 5); ctx.lineTo(sx + 1, y + rowH / 2); ctx.lineTo(sx - 2, y + rowH / 2); ctx.lineTo(sx + 2, y + rowH - 5); }
@@ -621,7 +628,7 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
   requestAnimationFrame(frame);
 
   // for scripted shots, the clip recorder and the console
-  window.__sheet = { state, model, mech, kit, api, setFocus, jumpTo, setPlaying, layout };
+  window.__sheet = { state, model, mech, kit, api, setFocus, jumpTo, setPlaying, layout, toInner, toShown };
   return window.__sheet;
 }
 
@@ -764,8 +771,8 @@ function buildFloatDom(mech) {
       </button>
       <div class="fl-step-body">
         <p class="phase-text" id="phaseText"></p>
-        <ol class="phase-list" id="phaseList" style="grid-template-columns: repeat(${P.length}, 1fr)">
-          ${P.map((p, k) => `<li data-s="${k}" title="${esc(p.name)}"><i style="background:${p.color}"></i>${esc(p.list || p.nick)}</li>`).join('')}
+        <ol class="phase-list" id="phaseList" style="grid-template-columns: repeat(${P.filter((p) => !p.hidden).length}, 1fr)">
+          ${P.map((p, k) => (p.hidden ? '' : `<li data-s="${k}" title="${esc(p.name)}"><i style="background:${p.color}"></i>${esc(p.list || p.nick)}</li>`)).join('')}
         </ol>
         <dl class="readout" id="readout"></dl>
       </div>

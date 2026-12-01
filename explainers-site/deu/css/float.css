@@ -85,3 +85,5 @@ body[data-layout="float"] .xback { top: 22px; left: 282px; transform: none; z-in
 body.fl-bare .xback { display: none; }
 @media (max-width: 960px) { body[data-layout="float"] .xback { top: 64px; left: 14px; bottom: auto; } }
 @keyframes flHintOut { to { max-height: 0; opacity: 0; } }
+/* a phase marked hidden (the bundle build) plays in 3D with no step card */
+body.phase-hidden .fl-step { visibility: hidden; }

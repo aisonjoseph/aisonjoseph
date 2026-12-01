@@ -131,7 +131,7 @@ export default {
   cycle: 360,
   start: 2,
   phases: [
-    { name: 'Build the bundle', nick: 'stack', list: 'Bundle', short: 'BUNDLE', key: 'U-tube bundle', color: C.bundle,
+    { name: 'Build the bundle', nick: 'stack', list: 'Bundle', short: 'BUNDLE', key: 'U-tube bundle', color: C.bundle, hidden: true,   // plays in 3D, no step card (AISON)
       text: 'The bundle starts at its only tubesheet. Tie rods screw in, baffles slide on with spacers between them, then the U-tubes go in row by row from the bend end, both legs at once, because a bend cannot pass through a hole. With no second tubesheet each tube is free to grow when it gets hot.' },
     { name: 'Into the shell', nick: 'slide', list: 'Insert', short: 'INSERT', key: 'Shell + insertion', color: C.insert,
       text: 'Shell and channel arrive as one welded piece, with the tube-side nozzle spools (RTJ weld-neck flanges) on the forged channel belt, so the closure never disturbs the pipework. The tubesheet gasket goes onto the shoulder deep inside the channel, and the bundle is pushed in through the threaded mouth until the tubesheet lands on it.' },
@@ -141,9 +141,10 @@ export default {
       text: 'Cover and lock ring go in together; the ring turns into the buttress thread while the cover stays still. Pressure on the diaphragm goes through the channel cover flange into the threaded ring and its threads, so the bolts only seal. Outer push rods and bolts seat the diaphragm gasket; inner push bolts drive rods through the cover onto the inner compression ring, diaphragm and backing ring, which sits over the split-ring bolt heads, and through the split ring and compression sleeve down to the tubesheet gasket, and can be retightened in service.' },
   ],
   bounds: () => PH,
+  timeWarp: [[0, 0], [54, 110], [360, 360]],      // the bundle takes 15 % of the progress strip (inner 0-110 shown as 0-54)
   instances: { count: 1, label: 'Exchanger', short: 'HX', offset: [0] },
   driver: {
-    inputLabel: 'Crew pace',
+    inputLabel: 'Assembly pace',
     inputHint: 'How fast the fitters work, in build steps per minute.',
     input: 0.35,
     target: (x) => 4 + 26 * x,
