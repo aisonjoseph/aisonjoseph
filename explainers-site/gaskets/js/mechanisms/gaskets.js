@@ -253,6 +253,7 @@ const PHASES = IDX.map((i) => ALL_PHASES[i]);
 
 const SLOT = 100, CYC = SLOT * GK.length;
 const slotOf = (phi) => Math.min(GK.length - 1, Math.max(0, Math.floor(phi / SLOT)));
+const pitchOf = (bd) => { const d = bd / 2.54; return 2.54 / (d < 0.8 ? 10 : d < 0.95 ? 9 : 8); };   // 3/4-10, 7/8-9, 1-8 UNC; 8UN above
 const STEPS = ['Build the gasket', 'Gasket cross section', 'Bring in the flanges', 'Set on the lower face', 'Close the upper flange', 'Studs and nuts', 'Bolt up', 'Pressurised'];
 const STEP_AT = [0, 28, 40, 50, 60, 70, 76, 90];
 // gasket height in the scene: centred on the view target while it is built alone, then lifted over the flange and set down
@@ -337,6 +338,56 @@ export default {
       return g;
     }
 
+    // ---------- threads (ASME B1.1: UNC to 1 in, 8UN above, as B16.5 asks for flange bolting) ----------
+    // a helical 60-degree thread: rows alternate root and crest, each row climbs one pitch per turn
+    kit.renderer.localClippingEnabled = true;
+    const threadInk = new THREE.LineBasicMaterial({ color: lineMat.color, transparent: true, opacity: 0.45 });
+    const threadCut = toon('#b4bdca', { side: DS });
+    function threadGeo(rCrest, rRoot, len, p, inside = false, N = 12) {
+      const rows = Math.ceil(len / (p / 2)) + 6, pos = [], idx = [];
+      for (let k = 0; k < rows; k++) for (let j = 0; j <= N; j++) {
+        const t = j / N, y = Math.min(len / 2, Math.max(-len / 2, -len / 2 - 1.5 * p + k * p / 2 + p * t));
+        const r = inside ? (k % 2 ? rCrest : rRoot) : (k % 2 ? rCrest : rRoot);
+        pos.push(r * Math.cos(2 * Math.PI * t), y, r * Math.sin(2 * Math.PI * t));
+      }
+      for (let k = 0; k < rows - 1; k++) for (let j = 0; j < N; j++) {
+        const a = k * (N + 1) + j, b = a + 1, c = a + N + 1, d = c + 1;
+        inside ? idx.push(a, b, d, a, d, c) : idx.push(a, d, b, a, c, d);
+      }
+      if (!inside) for (const e of [-1, 1]) {                    // flat ends
+        const c0 = pos.length / 3; pos.push(0, e * len / 2, 0);
+        for (let j = 0; j <= N; j++) { const t = j / N; pos.push(rRoot * Math.cos(2 * Math.PI * t), e * len / 2, rRoot * Math.sin(2 * Math.PI * t)); }
+        for (let j = 0; j < N; j++) e > 0 ? idx.push(c0, c0 + j + 2, c0 + j + 1) : idx.push(c0, c0 + j + 1, c0 + j + 2);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    }
+    function crestLine(r, len, p, N = 12) {                       // ink along the thread crest only (odd rows of threadGeo)
+      const pos = [], M2 = Math.ceil((len / p + 1) * N);
+      const at = (q) => { const t = q / N; return [r * Math.cos(2 * Math.PI * t), -len / 2 - p + p * t, r * Math.sin(2 * Math.PI * t)]; };
+      for (let i = 0; i < M2; i++) {
+        const A = at(i), B = at(i + 1);
+        if (A[1] < -len / 2 + 0.02 || B[1] > len / 2 - 0.02) continue;
+        pos.push(...A, ...B);
+      }
+      return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    }
+    // heavy hex nut (B18.2.2) with chamfered faces; half = cut through the axis to show the thread
+    function nutBody(R0, h, rb0, half) {
+      const bv = h * 0.08, R = R0 - bv, rb = rb0 + bv, e = half ? -bv : 0;   // the bevel grows the outline by bv: allow for it
+      const sh = new THREE.Shape();
+      if (!half) {
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; i ? sh.lineTo(R * Math.cos(a), R * Math.sin(a)) : sh.moveTo(R, 0); }
+        const hole = new THREE.Path(); hole.absarc(0, 0, rb, 0, Math.PI * 2, true); sh.holes.push(hole);
+      } else {
+        const xo = R - Math.abs(e) / Math.sqrt(3), xi = Math.sqrt(rb * rb - e * e), a0 = Math.asin(-e / rb);
+        sh.moveTo(xo, e); for (const a of [-1, -2]) sh.lineTo(R * Math.cos(a * Math.PI / 3), R * Math.sin(a * Math.PI / 3));
+        sh.lineTo(-xo, e); sh.lineTo(-xi, e); sh.absarc(0, 0, rb, Math.PI + a0, 2 * Math.PI - a0, false); sh.lineTo(xo, e);
+      }
+      return new THREE.ExtrudeGeometry(sh, { depth: h - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 1, curveSegments: 20 })
+        .translate(0, 0, -(h - 2 * bv) / 2).rotateX(-Math.PI / 2);
+    }
+
     // ---------- flange sets ----------
     const sets = {};
     for (const [id, f] of Object.entries(FL)) {
@@ -347,18 +398,41 @@ export default {
       // the drilled outer ring of each flange, from the back face to the flange face
       const ringL = drilled(Rd - 0.01, f.Ro, f.T, f, '#c3ccd8', true); ringL.position.y = -(f.rf + f.T); lower.add(ringL);
       const ringU = drilled(Rd - 0.01, f.Ro, f.T, f, '#c3ccd8', true); ringU.position.y = f.rf; upper.add(ringU);
-      const nutH = f.bd * 0.95, nutR = f.bd * 0.92;
+      const nutH = f.bd * 0.95, nutR = f.bd * 0.92, P = pitchOf(f.bd);
+      const rMaj = f.bd / 2, rMin = rMaj - 0.6 * P;
       const studs = new THREE.Group(), nutsUp = new THREE.Group(), nutsDn = new THREE.Group();
       const studLen = 2 * (f.rf + f.T) + 2.6 + 2 * nutH + 0.8;
+      const studGeo = threadGeo(rMaj, rMin, studLen, P), crest = crestLine(rMaj + 0.004, studLen, P);
+      const nutGeo = nutBody(nutR, nutH, rMaj + 0.03, false), halfGeo = nutBody(nutR, nutH, rMaj + 0.03, true);
+      const inGeo = threadGeo(rMaj + 0.03, rMin + 0.03, nutH - 0.02, P, true);
+      const cutStud = f.n - 1;                                  // the stud nearest the cut: its nuts are shown in section
+      const cutA = Math.atan2(1.0, 1.2);                        // camera azimuth: the half of the nut facing it is removed
+      let sec = null;
       for (let i = 0; i < f.n; i++) {
         const a = (i + 0.5) / f.n * Math.PI * 2, x = f.BC * Math.sin(a), z = f.BC * Math.cos(a);
         if (x > 0.5 && z > 0.5) continue;                       // in the cut-away quadrant
-        const st = part(new THREE.CylinderGeometry(f.bd / 2, f.bd / 2, studLen, 16), M.dark, { edges: 40 }); st.position.set(x, 0, z); studs.add(st);
-        const nu = part(new THREE.CylinderGeometry(nutR, nutR, nutH, 6), M.steel, { edges: 40 }); nu.position.set(x, 0, z); nutsUp.add(nu);
-        const nd = part(new THREE.CylinderGeometry(nutR, nutR, nutH, 6), M.steel, { edges: 40 }); nd.position.set(x, -(f.rf + f.T) - nutH / 2, z); nutsDn.add(nd);
+        const st = part(studGeo, M.dark, { edges: 0 }); st.add(new THREE.LineSegments(crest, threadInk)); st.position.set(x, 0, z); studs.add(st);
+        const mk = (y) => {
+          if (i !== cutStud) { const nu = part(nutGeo, M.steel, { edges: 40 }); nu.position.set(x, y, z); return nu; }
+          const nu = new THREE.Group(); nu.position.set(x, y, z);
+          const body = part(halfGeo, mat('#c3ccd8'), { edges: 40, outline: false }); body.rotation.y = cutA + Math.PI; nu.add(body);
+          for (const sg of [1, -1]) {                         // hatch the cut faces either side of the bore
+            const w = nutR - rMaj - 0.03, h = nutH * 0.84, pg = new THREE.PlaneGeometry(w, h); pg.attributes.uv.array.forEach((v, j, A) => { A[j] = v * (j % 2 ? h : w) * 1.6; }); const q = new THREE.Mesh(pg, capMatTop);
+            q.position.x = sg * (nutR + rMaj + 0.03) / 2; body.add(q);
+          }
+          const th = new THREE.Mesh(inGeo, threadCut); nu.add(th); nu.userData.thread = th;
+          return nu;
+        };
+        const nu = mk(0), nd = mk(-(f.rf + f.T) - nutH / 2); nutsUp.add(nu); nutsDn.add(nd);
+        if (i === cutStud) {
+          // keep only the half of the internal thread behind the cut plane through the stud axis
+          const n = new THREE.Vector3(-Math.sin(cutA), 0, -Math.cos(cutA));
+          threadCut.clippingPlanes = [new THREE.Plane(n, -n.dot(new THREE.Vector3(x, 0, z)))];
+          sec = { stud: st, up: nu, dn: nd };
+        }
       }
       const grp = new THREE.Group(); grp.add(lower, upper, studs, nutsUp, nutsDn); root.add(grp);
-      sets[id] = { f, grp, lower, upper, studs, nutsUp, nutsDn, nutH, studLen };
+      sets[id] = { f, grp, lower, upper, studs, nutsUp, nutsDn, nutH, studLen, P, sec };
     }
     // fluid in the bore once pressurised
     const fluid = new THREE.Mesh(new THREE.CylinderGeometry(BORE_R - 0.05, BORE_R - 0.05, 30, 64, 1, true, PH0, PLEN), M.glass); root.add(fluid);
@@ -487,6 +561,10 @@ export default {
       s.studs.children.forEach((st) => { st.position.y = studBot + s.studLen / 2 + 10 * (1 - studIn); });
       s.nutsUp.children.forEach((nu) => { nu.position.y = gap + f.rf + f.T + s.nutH / 2 + 4 * (1 - smooth(73, 76, u)); nu.rotation.y = c * 2.4; });
       s.nutsDn.children.forEach((nd) => { nd.rotation.y = -c * 1.2; });
+      if (s.sec) {                                              // the sectioned nuts stay square to the cut; their thread follows the stud's
+        const { stud, up, dn } = s.sec;
+        for (const nu of [up, dn]) { nu.rotation.y = 0; nu.userData.thread.rotation.y = 2 * Math.PI * (stud.position.y - nu.position.y) / s.P; }
+      }
       fluid.visible = u >= 90; fluid.position.y = gap / 2; fluid.material.opacity = 0.26 * smooth(90, 95, u);
       // gaskets
       gk.forEach((G, j) => { G.grp.visible = j === k; });
