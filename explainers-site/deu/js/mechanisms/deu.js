@@ -14,7 +14,7 @@
        over a D-shaped gasket, bolted into the sleeve flange and the pass plate; no channel boxes
      - tube-side nozzle spools and shell-side nozzle necks, each with a Class 1500 RTJ weld-neck
        flange (18 in and 20 in in the model)
-     - diaphragm backing ring between the diaphragm and the partition box cover
+     - diaphragm backing ring behind the diaphragm, sitting over the split-ring bolt heads
      - diaphragm whose tongue seats the diaphragm gasket on the channel shoulder ahead of the
        threads; loose inner and outer compression rings in front of it
      - channel cover inside the threaded ring, its larger-diameter flange inside the outer
@@ -22,7 +22,7 @@
      - threaded ring (buttress thread) carrying both push-bolt rows:
        outer push rods & bolts -> outer compression ring -> diaphragm tongue -> diaphragm gasket
        inner push bolts -> inner push rods through the cover -> inner compression ring -> diaphragm
-                    -> backing ring -> partition box cover -> partition box gasket -> sleeve flange
+                    -> backing ring -> split-ring bolt heads -> split ring -> sleeve flange
                     -> sleeve barrel -> tubesheet -> tubesheet gasket (retightened in service)
      - end thrust: diaphragm -> channel cover flange -> threaded ring -> channel threads
    Half section: one clipping plane (z = 0) cuts the channel and its internals; every cut part
@@ -57,7 +57,7 @@ const SR_IN = 0.553, R_SB = 0.575;                        // split ring bore, sp
 // D-shaped partition box cover on the sleeve flange and pass plate
 const PC0 = -1.012, PG0 = -0.972, R_PC = 0.548, R_PCB = 0.528;
 // diaphragm backing ring
-const BR0 = 0.45, BR1 = 0.5;
+const BR0 = 0.45, BR1 = 0.593;          // out to the split-ring bolt circle: it sits over the bolt heads
 // tube-side nozzles (spools with RTJ weld-neck flanges)
 const X_NOZ = -0.6, R_BORE = 0.1;
 // buttress thread drawn in section
@@ -136,9 +136,9 @@ export default {
     { name: 'Into the shell', nick: 'slide', list: 'Insert', short: 'INSERT', key: 'Shell + insertion', color: C.insert,
       text: 'Shell and channel arrive as one welded piece, with the tube-side nozzle spools (RTJ weld-neck flanges) on the forged channel belt, so the closure never disturbs the pipework. The tubesheet gasket goes onto the shoulder deep inside the channel, and the bundle is pushed in through the threaded mouth until the tubesheet lands on it.' },
     { name: 'Channel internals', nick: 'fill', list: 'Internals', short: 'INTERNALS', key: 'Channel internals', color: C.inside,
-      text: 'Everything goes in through the mouth. The compression sleeve slides in until its barrel lands on the tubesheet rim; split-ring segments drop into a groove in the channel bore ahead of its flange, and the split-ring bolts push the flange to seat the tubesheet gasket, so the shell side can be tested before the channel is closed. The sleeve carries the pass partition plate, which splits inlet from outlet; a D-shaped partition box cover closes the inlet half, on a D-shaped gasket, with bolts threaded into the sleeve flange and along the pass plate. Then come the diaphragm backing ring, the diaphragm gasket, the diaphragm, and the loose inner and outer compression rings.' },
+      text: 'Everything goes in through the mouth. The compression sleeve slides in until its barrel lands on the tubesheet rim; split-ring segments drop into a groove in the channel bore ahead of its flange, and the split-ring bolts push the flange to seat the tubesheet gasket, so the shell side can be tested before the channel is closed. The sleeve carries the pass partition plate, which splits inlet from outlet; a D-shaped partition box cover closes the inlet half, on a D-shaped gasket, with bolts threaded into the sleeve flange and along the pass plate. Then come the diaphragm backing ring, which sits over the split-ring bolt heads, the diaphragm gasket, the diaphragm, and the loose inner and outer compression rings.' },
     { name: 'Cover + lock up', nick: 'screw', list: 'Lock', short: 'LOCK UP', key: 'Cover + lock ring', color: C.lock,
-      text: 'Cover and lock ring go in together; the ring turns into the buttress thread while the cover stays still. Pressure on the diaphragm goes through the channel cover flange into the threaded ring and its threads, so the bolts only seal. Outer push rods and bolts seat the diaphragm gasket; inner push bolts drive rods through the cover onto the inner compression ring, diaphragm, backing ring and partition box cover, through the partition box gasket and the compression sleeve down to the tubesheet gasket, and can be retightened in service.' },
+      text: 'Cover and lock ring go in together; the ring turns into the buttress thread while the cover stays still. Pressure on the diaphragm goes through the channel cover flange into the threaded ring and its threads, so the bolts only seal. Outer push rods and bolts seat the diaphragm gasket; inner push bolts drive rods through the cover onto the inner compression ring, diaphragm and backing ring, which sits over the split-ring bolt heads, and through the split ring and compression sleeve down to the tubesheet gasket, and can be retightened in service.' },
   ],
   bounds: () => PH,
   instances: { count: 1, label: 'Exchanger', short: 'HX', offset: [0] },
@@ -564,9 +564,10 @@ export default {
     const pcBolts = clipify(boltsAt(PCB_PTS, PC0 - 0.024, PC0, X_SL0 + 0.035, 0.009, 0.016, M.dark));
     cap(pcBolts, PCB_PTS.filter(([, z]) => Math.abs(z) < 0.009).flatMap(([y]) => [rectS(PC0 - 0.024, PC0, y - 0.014, y + 0.014), rectS(PC0, X_SL0 + 0.035, y - 0.009, y + 0.009)]), CAP.dark, 0, Z.bolt);
     root.add(pcBolts);
-    // diaphragm backing ring: diaphragm -> partition box cover
-    const backing = clipify(part(annulus(BR0, BR1, -1.142, PC0), M.alloy));
-    cap(backing, band(-1.142, PC0, BR0, BR1), CAP.alloy, 0);
+    // diaphragm backing ring: behind the diaphragm, sitting over the split-ring bolt heads
+    const BR_X1 = GR0 - 0.04;                        // front face of the split-ring bolt heads
+    const backing = clipify(part(annulus(BR0, BR1, -1.142, BR_X1), M.alloy));
+    cap(backing, band(-1.142, BR_X1, BR0, BR1), CAP.alloy, 0);
     root.add(backing);
     const dGasket = clipify(part(annulus(RCH + 0.005, RSEAT - 0.006, X_SEAT - 0.015, X_SEAT), gasketM, { edges: false }));
     cap(dGasket, band(X_SEAT - 0.015, X_SEAT, RCH + 0.005, RSEAT - 0.006), GASK, -1, Z.gasket);
@@ -634,7 +635,7 @@ export default {
       { o: pGasket, x: [PG0, X_SL0] },
       { o: pbox, x: [PC0, PG0] },
       { o: pcBolts, x: [PC0 - 0.024, X_SL0 + 0.035] },
-      { o: backing, x: [-1.142, PC0] },
+      { o: backing, x: [-1.142, GR0 - 0.04] },
       { o: dGasket, x: [X_SEAT - 0.015, X_SEAT] },
       { o: diaphragm, x: [-1.16, X_SEAT - 0.015] },
       { o: innerComp, x: [-1.19, -1.16] },
@@ -760,7 +761,7 @@ export default {
         C_(7, 'Inner compression ring', 251, on(innerComp, -1.175, -0.55)),
         C_(8, 'Diaphragm', 245, on(diaphragm, -1.151, 0.15)),
         C_(9, 'Diaphragm gasket', 241, on(dGasket, X_SEAT - 0.008, 0.632)),
-        C_(10, 'Diaphragm backing ring', 235, on(backing, -1.08, (BR0 + BR1) / 2)),
+        C_(10, 'Diaphragm backing ring', 235, on(backing, -1.115, (BR0 + BR1) / 2)),
         C_(11, 'Partition box cover (D)', 219, on(pbox, (PC0 + PG0) / 2, -0.25)),
         C_(12, 'Partition box gasket', 215, on(pGasket, (PG0 + X_SL0) / 2, -0.53)),
         C_(13, 'Pass partition plate (in sleeve)', 168, on(sleeve, -0.45, 0)),
