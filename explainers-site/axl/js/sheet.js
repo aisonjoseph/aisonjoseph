@@ -418,7 +418,6 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     const { minX, maxX, minY, maxY } = footprint(W, H);
     const compact = W < 700;
     const items = CALLOUTS.filter((c) => !compact || !mech.compactCallouts || mech.compactCallouts.includes(c.n));
-    CALLOUTS.forEach((c) => { c.el.style.opacity = 0; c.line.style.opacity = 0; c.dot.style.opacity = 0; });
     const shown = [];
     items.forEach((c) => {
       c.at(cv3, state); cv3.project(camera);
@@ -456,6 +455,9 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
         c.el.style.opacity = 1; c.line.style.opacity = 1; c.dot.style.opacity = 1;
       });
     }
+    // hide only the ones not placed this frame (zeroing all first restarted the fade every frame)
+    const placed = new Set([...sides.L, ...sides.R]);
+    CALLOUTS.forEach((c) => { if (!placed.has(c)) { c.el.style.opacity = 0; c.line.style.opacity = 0; c.dot.style.opacity = 0; } });
   }
 
   /* ---------------- instance tags ---------------- */

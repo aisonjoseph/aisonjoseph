@@ -127,7 +127,6 @@ function placeLabels() {
   labelEls.forEach(({ l, d }, k) => {
     const startStep = Math.floor(v.inst.parts.find((q) => q.obj === l.obj)?.keys[0][0] ?? 0);
     const vis = state.labels && l.obj.visible && l.obj.parent && (!l.hidden || stepNow === startStep);
-    d.style.opacity = 0; lines[k].style.opacity = 0; dots[k].style.opacity = 0;
     if (!vis) return;
     const base = l.obj.userData.inner || l.obj;
     base.localToWorld(l.local ? tmpV.copy(l.local) : tmpV.set(...l.p)); tmpV.project(mainView.camera);
@@ -153,6 +152,9 @@ function placeLabels() {
       c.d.style.opacity = 1; lines[c.k].style.opacity = 1; dots[c.k].style.opacity = 1;
     });
   });
+  // hide only labels not placed this frame (zeroing all first restarted the fade every frame)
+  const placed = new Set(shown.map((c) => c.k));
+  labelEls.forEach(({ d }, k) => { if (!placed.has(k)) { d.style.opacity = 0; lines[k].style.opacity = 0; dots[k].style.opacity = 0; } });
 }
 function updateStepPanel() {
   const v = byId[state.valve], k = Math.max(0, Math.min(v.last, Math.floor(state.s + 1e-6)));
@@ -324,4 +326,68 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(reanchor);
 updateFlowButtons();
 setPlaying(state.playing);
 requestAnimationFrame(frame);
+// ---------- mouse and touch on the assemble stage ----------
+// wheel / vertical swipe steps the build (5 clicks or 80 px a step, eased); Ctrl+wheel or pinch zooms;
+// Shift+drag or two fingers move; sideways drag turns; double-click / double-tap recentres.
+{
+  const stageEl = $('stage'), ctl = mainView.controls;
+  ctl.enablePan = true; ctl.screenSpacePanning = true;
+  let to = null;
+  const goTo = (d) => { setPlaying(false); state.opPlay = false; const last = byId[state.valve].last; to = Math.min(last, Math.max(0, (to ?? state.s) + d)); };
+  stageEl.addEventListener('wheel', (e) => {
+    if (state.mode !== 'assemble') return;
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); return; }
+    e.preventDefault(); e.stopPropagation();
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    goTo(dy / 500);
+  }, { capture: true, passive: false });
+  let lastE = performance.now();
+  (function ease(now) {
+    const dt = Math.min(0.05, (now - lastE) / 1000); lastE = now;
+    if (to !== null) {
+      if (state.playing) to = null;
+      else { state.s += (to - state.s) * Math.min(1, dt * 9); if (Math.abs(to - state.s) < 0.002) { state.s = to; to = null; } }
+    }
+    requestAnimationFrame(ease);
+  })(lastE);
+  const recentre = () => { const off = mainView.camera.position.clone().sub(ctl.target); ctl.target.set(...byId[state.valve].def.view.target); mainView.camera.position.copy(ctl.target).add(off); };
+  stageEl.addEventListener('dblclick', recentre);
+  const touches = new Set();
+  let mode = null, lastY = 0, start = null, lastTap = 0;
+  stageEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    touches.add(e.pointerId);
+    if (touches.size === 1) { mode = 'pending'; start = { x: e.clientX, y: e.clientY, t: performance.now() }; lastY = e.clientY; } else mode = 'multi';
+  }, { capture: true });
+  stageEl.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch' || !touches.has(e.pointerId) || touches.size !== 1 || !start) return;
+    if (mode === 'pending') {
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.hypot(dx, dy) < 8) { e.stopPropagation(); return; }
+      mode = Math.abs(dy) > Math.abs(dx) ? 'build' : 'orbit'; lastY = e.clientY;
+    }
+    if (mode === 'build') { e.stopPropagation(); goTo((lastY - e.clientY) / 80); lastY = e.clientY; }
+  }, { capture: true });
+  const end = (e) => {
+    if (e.pointerType !== 'touch') return;
+    touches.delete(e.pointerId);
+    if (e.type === 'pointerup' && mode === 'pending' && start && performance.now() - start.t < 250) {
+      const now = performance.now();
+      if (now - lastTap < 320) { recentre(); lastTap = 0; } else lastTap = now;
+    }
+    if (!touches.size) mode = null;
+  };
+  stageEl.addEventListener('pointerup', end, { capture: true });
+  stageEl.addEventListener('pointercancel', end, { capture: true });
+  const touchUI = matchMedia('(hover: none)').matches;
+  const hint = document.createElement('div');
+  hint.className = 'ctl-hint';
+  hint.innerHTML = touchUI
+    ? '<b>Swipe up/down</b> assemble · <b>Drag sideways</b> turn · <b>Pinch</b> zoom · <b>Two fingers</b> move · <b>Double-tap</b> recentre'
+    : '<b>Scroll</b> assemble · <b>Shift+drag</b> move · <b>Ctrl+scroll</b> zoom · <b>Double-click</b> recentre';
+  const css = document.createElement('style');
+  css.textContent = '.ctl-hint{position:absolute;left:12px;top:8px;z-index:2;max-width:calc(100% - 24px);font:400 11px/1.4 "Geist Mono",monospace;color:#7b8494;pointer-events:none}.ctl-hint b{font-weight:500;color:#4a5263}';
+  document.head.appendChild(css);
+  stageEl.appendChild(hint);
+}
 window.__app = { state, mainView, outlineMat, setMode, setValve, setStep, setOpen, setFlow, setPlaying, setCompare: (ids) => { state.cmp = ids.filter((i) => byId[i]); if (state.mode === 'compare') buildCompare(); }, byId };
