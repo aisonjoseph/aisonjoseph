@@ -36,7 +36,7 @@ const STAND = 20;                                      // laydown stand top (dip
 const DLP = 17, DLS = 18.5;                            // dipleg ends below the seam: primary, secondary (illustrative)
 const HK = 14.8;                                       // hook height above the seam when rigged
 const RX = [39, -13], R2 = [40, 0], MC = [34, -30];    // reactor/stripper, second-stage regenerator, main column
-const RIS = [34.8, -11];                               // riser
+const RIS = [39, -13];                                 // internal riser: up the stripper axis into the reactor (S&W)
 const RL = 4.4;                                        // first-stage regenerator lower (dense bed) radius
 const CR = 3.0;                                        // cyclone ring radius in the head
 // ---------- loads (illustrative) ----------
@@ -103,7 +103,7 @@ export default {
     fig: 'Fig. 18',
     caption: 'Heavy lift · CC2800 superlift · R2R first-stage regenerator head with 8 cyclones changed out',
     title: 'Changing an FCC <em>regenerator head</em> with a CC2800',
-    lede: 'A crawler crane in superlift set-up changes the first-stage regenerator head of an R2R resid cracker (Technip Energies / Stone & Webster two-stage regeneration design). The head comes out with its plenum and four pairs of primary and secondary cyclones whose long diplegs reach down into the bed, goes onto a tall stand, and the new head is lifted in, lowered and welded. Beside it stand the elevated second-stage regenerator with its external cyclones, the air lift line between the two stages, the reactor/stripper on its riser, the steel structure and the main fractionator, all placed outside the path the load swings through. R2R process from Technip Energies\' FCC flysheet (two-stage regeneration, packed stripper, cold-wall design) and Gauthier et al., Oil & Gas Sci. Tech. 55(2) 2000 (first regenerator burns 40-70 % of the coke, catalyst air-lifted to an elevated second regenerator). Crane figures from Mammoet\'s CC 2800-1 load chart (600 t, 36 to 138 m SSL boom, 300 t superlift ballast, 180 t + 60 t ballast, 10.3 × 8.4 m crawler base) and Barnhart\'s CC 2800 chart (30 m superlift mast, 15 m superlift radius). Vessel sizes, weights, radius, elevations and layout are illustrative, not from a real unit or load chart.',
+    lede: 'A crawler crane in superlift set-up changes the first-stage regenerator head of an R2R resid cracker (Technip Energies / Stone & Webster two-stage regeneration design). The head comes out with its plenum and four pairs of primary and secondary cyclones whose long diplegs reach down into the bed, goes onto a tall stand, and the new head is lifted in, lowered and welded. Beside it stand the elevated second-stage regenerator with its external cyclones, the air lift line between the two stages, the reactor/stripper with its internal riser running up through the stripper, the steel structure and the main fractionator, all placed outside the path the load swings through. R2R process from Technip Energies\' FCC flysheet (two-stage regeneration, packed stripper, cold-wall design) and Gauthier et al., Oil & Gas Sci. Tech. 55(2) 2000 (first regenerator burns 40-70 % of the coke, catalyst air-lifted to an elevated second regenerator). Crane figures from Mammoet\'s CC 2800-1 load chart (600 t, 36 to 138 m SSL boom, 300 t superlift ballast, 180 t + 60 t ballast, 10.3 × 8.4 m crawler base) and Barnhart\'s CC 2800 chart (30 m superlift mast, 15 m superlift radius). Vessel sizes, weights, radius, elevations and layout are illustrative, not from a real unit or load chart.',
     titleBlock: { title: 'CC2800 regenerator head lift', dwg: 'HL-CC28-018', scale: 'NTS' },
     alt: 'Interactive 3D Demag CC2800 crawler crane replacing an FCC regenerator head with eight cyclones next to the reactor and main column',
     layout: 'sheet',
@@ -366,15 +366,20 @@ export default {
 
     // ================= R2R reactor side: stripper/reactor, riser, standpipes, lift line =================
     const rx = new THREE.Group(); root.add(rx);
-    rx.add(part(lathe([[0.01, 21], [0.5, 21], [0.5, 22], [2.0, 24], [2.0, 36], [3.2, 38], [3.2, 51], [2.8, 52.6], [2.0, 53.6], [0.8, 54], [0.8, 56.5], [0.01, 56.5]]).translate(RX[0], 0, RX[1]), SHELL, { edges: 40 }));
+    const rxPts = [[0.72, 20.6], [1.0, 20.6], [1.0, 22], [2.0, 24], [2.0, 36], [3.2, 38], [3.2, 51], [2.8, 52.6], [2.0, 53.6], [0.8, 54], [0.8, 56.5], [0.01, 56.5]];   // annular stripper bottom round the riser
+    const rxFull = new THREE.Group(), rxCut = new THREE.Group(); rx.add(rxFull, rxCut);
+    rxFull.add(part(lathe(rxPts).translate(RX[0], 0, RX[1]), SHELL, { edges: 40 }));
+    rxCut.add(part(lathe(rxPts, 56, CUT0, CUTL).translate(RX[0], 0, RX[1]), SHELL, { edges: 40 }), part(lathe([[0.95, 22], [1.9, 24], [1.9, 36], [3.0, 38], [3.0, 51], [2.6, 52.5], [1.9, 53.4]], 56, CUT0, CUTL).translate(RX[0], 0, RX[1]), REFR, { edges: false }));
     for (const y of [36.5, 51.6]) { const r0 = y < 40 ? 2.0 : 3.2, pr = platform(RX[0], RX[1], r0 + 0.3, r0 + 1.3, y, 3.95, 6.2); rx.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
     // riser with wye, feed injectors and crossover into the reactor head
-    const rTop = V3(RX[0] - 2.2, 53.4, RX[1] + 1.05);
-    rx.add(part(mergeG([cylY(0.7, 7.5, 56.5, 24).translate(RIS[0], 0, RIS[1]), new THREE.SphereGeometry(0.85, 20, 12).translate(RIS[0], 56.9, RIS[1]), beam(V3(RIS[0], 56.9, RIS[1]), rTop, 1.4, true),
+    // riser termination device at the top of the internal riser (shape illustrative)
+    const rtd = [cylY(0.9, 45.2, 45.6, 24).translate(RIS[0], 0, RIS[1])];
+    for (let k = 0; k < 2; k++) { const a = k * Math.PI; rtd.push(beam(V3(RIS[0], 45.0, RIS[1]), V3(RIS[0] + 2.0 * Math.cos(a), 43.6, RIS[1] + 2.0 * Math.sin(a)), 0.7), beam(V3(RIS[0] + 2.0 * Math.cos(a), 43.6, RIS[1] + 2.0 * Math.sin(a)), V3(RIS[0] + 2.2 * Math.cos(a), 41.2, RIS[1] + 2.2 * Math.sin(a)), 0.6)); }
+    rx.add(part(mergeG([cylY(0.7, 7.5, 45.2, 24).translate(RIS[0], 0, RIS[1]), ...rtd,
       new THREE.SphereGeometry(1.1, 20, 12).translate(RIS[0], 7.5, RIS[1]), cylY(0.5, 2.0, 7.0, 18).translate(RIS[0], 0, RIS[1]),
       ...[0, 1, 2, 3].map((k) => { const a = k * Math.PI / 2 + 0.4; return beam(V3(RIS[0] + 0.6 * Math.cos(a), 11.5, RIS[1] + 0.6 * Math.sin(a)), V3(RIS[0] + 1.6 * Math.cos(a), 10.6, RIS[1] + 1.6 * Math.sin(a)), 0.3, true); })]), PIPE, { edges: 30 }));
     const rgsp = [V3(R2[0] - 1.4, 28.6, R2[1] - 1.2), V3(RIS[0] + 0.6, 8.2, RIS[1] + 0.8)];                      // regenerated catalyst standpipe from stage 2
-    const spsp = [V3(RX[0] - 0.4, 21, RX[1] + 0.4), V3(R + RL * 0.707, 17, -RL * 0.707)];                   // spent catalyst standpipe to stage 1
+    const spsp = [V3(RX[0] - 1.13, 23.2, RX[1] + 1.13), V3(R + RL * 0.707, 17, -RL * 0.707)];                   // spent catalyst standpipe to stage 1
     rx.add(part(mergeG([beam(rgsp[0], rgsp[1], 1.0, true), beam(spsp[0], spsp[1], 1.0, true)]), PIPE, { edges: 30 }));
     for (const [a, b] of [rgsp, spsp]) { const m = a.clone().lerp(b, 0.45); rx.add(part(box(1.5, 1.2, 1.5, m.x, m.y, m.z), DARK, { edges: 30 })); }   // slide valves
     const lift = [V3(R + RL - 0.1, 10.5, 0), V3(R2[0], 10.5, 0), V3(R2[0], 27.7, 0)];                       // air lift line, stage 1 -> stage 2
@@ -495,7 +500,7 @@ export default {
     const show = { ropes: true, radius: true, real: true, cut: true };
     const slewPos = (deg) => V3(R * Math.cos(deg * D2R), 0, -R * Math.sin(deg * D2R));
     function setCut() {
-      upFull.visible = !show.cut; upCut.visible = show.cut;
+      upFull.visible = !show.cut; upCut.visible = show.cut; rxFull.visible = !show.cut; rxCut.visible = show.cut;
       for (const h of [oldH, newH]) { h.full.visible = !show.cut; h.cut.visible = show.cut; }
     }
     function pose() {
@@ -572,7 +577,7 @@ export default {
         { n: 11, name: 'Plenum + flue gas outlet', at: (v) => into(v, W_(headNow(), 0.9, 6.8, 0.9)) },
         { n: 12, name: 'Stage-1 regenerator, seam cut line', at: (v) => into(v, W_(regen, 2.2, SEAM - 6, 4.5)) },
         { n: 13, name: 'Reactor / stripper', at: (v) => into(v, W_(rx, RX[0] + 2.3, 44, RX[1] + 2.3)) },
-        { n: 14, name: 'Riser + catalyst standpipes', at: (v) => into(v, W_(rx, RIS[0], 30, RIS[1] + 0.7)) },
+        { n: 14, name: 'Internal riser + catalyst standpipes', at: (v) => into(v, W_(rx, RIS[0] + 0.5, 15, RIS[1] + 0.5)) },
         { n: 15, name: 'Steel structure', at: (v) => into(v, W_(st, 48, 36, 6)) },
         { n: 16, name: 'Main fractionator', at: (v) => into(v, W_(mc, 2.2, 42, 2.4)) },
         { n: 19, name: 'Stage-2 regenerator, external cyclones', at: (v) => into(v, W_(r2, 4.1, 44, 4.1)) },
