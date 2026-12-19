@@ -378,6 +378,16 @@ export default {
     rx.add(part(mergeG([cylY(0.7, 7.5, 45.2, 24).translate(RIS[0], 0, RIS[1]), ...rtd,
       new THREE.SphereGeometry(1.1, 20, 12).translate(RIS[0], 7.5, RIS[1]), cylY(0.5, 2.0, 7.0, 18).translate(RIS[0], 0, RIS[1]),
       ...[0, 1, 2, 3].map((k) => { const a = k * Math.PI / 2 + 0.4; return beam(V3(RIS[0] + 0.6 * Math.cos(a), 11.5, RIS[1] + 0.6 * Math.sin(a)), V3(RIS[0] + 1.6 * Math.cos(a), 10.6, RIS[1] + 1.6 * Math.sin(a)), 0.3, true); })]), PIPE, { edges: 30 }));
+    // reactor cyclones, inside the reactor: two, close-coupled to the riser termination, diplegs down into the stripper bed (sizes illustrative)
+    const rc = [];
+    for (const sz of [1, -1]) {
+      const cx = RX[0], cz = RX[1] + sz * 2.0;
+      rc.push(lathe([[0.01, 50.6], [0.62, 50.6], [0.62, 47.4], [0.22, 43.6], [0.22, 43.2], [0.01, 43.2]], 24).translate(cx, 0, cz));
+      rc.push(beam(V3(cx, 43.4, cz), V3(cx, 35.5, RX[1] + sz * 1.3), 0.4, true));                 // dipleg into the stripper
+      rc.push(beam(V3(RIS[0], 45.7, RIS[1]), V3(cx, 48.9, RX[1] + sz * 1.45), 0.7));               // closed coupling from the RTD to the cyclone inlet
+      rc.push(beam(V3(cx, 50.6, cz), V3(RX[0], 53.8, RX[1] + sz * 0.45), 0.5, true));              // gas outlet to the vapour line
+    }
+    rx.add(part(mergeG(rc), PIPE, { edges: 30 }));
     const rgsp = [V3(R2[0] - 1.4, 28.6, R2[1] - 1.2), V3(RIS[0] + 0.6, 8.2, RIS[1] + 0.8)];                      // regenerated catalyst standpipe from stage 2
     const spsp = [V3(RX[0] - 1.13, 23.2, RX[1] + 1.13), V3(R + RL * 0.707, 17, -RL * 0.707)];                   // spent catalyst standpipe to stage 1
     rx.add(part(mergeG([beam(rgsp[0], rgsp[1], 1.0, true), beam(spsp[0], spsp[1], 1.0, true)]), PIPE, { edges: 30 }));
@@ -581,6 +591,7 @@ export default {
         { n: 15, name: 'Steel structure', at: (v) => into(v, W_(st, 48, 36, 6)) },
         { n: 16, name: 'Main fractionator', at: (v) => into(v, W_(mc, 2.2, 42, 2.4)) },
         { n: 19, name: 'Stage-2 regenerator, external cyclones', at: (v) => into(v, W_(r2, 4.1, 44, 4.1)) },
+        { n: 21, name: 'Reactor cyclones (inside the reactor)', at: (v) => into(v, W_(rx, RX[0], 48, RX[1] + 2.6)) },
         { n: 20, name: 'Air lift line, stage 1 to stage 2', at: (v) => into(v, W_(rx, R2[0], 18, 0.6)) },
         { n: 17, name: 'Laydown stands', at: (v) => into(v, W_(standOld, 3.5, STAND, 3.5)) },
         { n: 18, name: 'Flue gas line, spool removed', at: (v) => into(v, W_(rx, R + 7.5, 51, 0)) },
