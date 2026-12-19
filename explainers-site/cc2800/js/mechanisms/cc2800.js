@@ -1,6 +1,6 @@
 /* =========================================================================
    Mechanism: a Demag CC2800 crawler crane in SSL superlift set-up replacing
-   the head (dome) of an FCC regenerator, with its 8 cyclones (4 primary,
+   the head (dome) of the first-stage regenerator of an R2R (Technip S&W) resid FCC, with its 8 cyclones (4 primary,
    4 secondary) and plenum hanging below it. The reactor/stripper, riser,
    steel structure and main fractionator stand beside it.
    Crane data: Mammoet CC 2800-1 load-chart datasheet (600 t at 6 m, main boom
@@ -22,8 +22,8 @@ const D2R = Math.PI / 180;
 // ---------- crane ----------
 const R = 26;                                          // working radius (illustrative)
 const FOOT = [1.4, 3.6];                               // boom foot pin
-const BOOM = 72;                                       // main boom, SSL range 36-138 m (Mammoet); 72 m illustrative
-const BETA = Math.acos((R - FOOT[0]) / (BOOM + 1.6)) / D2R;   // ~70.5 deg so the hook hangs at R
+const BOOM = 90;                                       // main boom, SSL range 36-138 m (Mammoet); 90 m illustrative
+const BETA = Math.acos((R - FOOT[0]) / (BOOM + 1.6)) / D2R;   // ~74 deg so the hook hangs at R
 const MFOOT = [-0.6, 4.6], MAST = 30, TRAY_R = 15;     // superlift mast 30 m, superlift radius 15 m (Barnhart)
 const MANG = Math.acos((-TRAY_R + 0.5 - MFOOT[0]) / MAST) / D2R;
 const MH = [MFOOT[0] + MAST * Math.cos(MANG * D2R), MFOOT[1] + MAST * Math.sin(MANG * D2R)];   // mast head
@@ -31,10 +31,13 @@ const AF = [-5.0, 11.0];                               // A-frame apex
 // ---------- plant ----------
 const SEAM = 36;                                       // head-to-shell seam elevation (illustrative)
 const RS = 5;                                          // regenerator upper shell / head radius (10 m head, illustrative)
-const LIFT = 10.5;                                     // lift height so the cyclone diplegs clear the shell
-const STAND = 9;                                       // laydown stand top
+const LIFT = 20;                                       // lift height so the 18.5 m diplegs clear the shell
+const STAND = 20;                                      // laydown stand top (diplegs hang inside it)
+const DLP = 17, DLS = 18.5;                            // dipleg ends below the seam: primary, secondary (illustrative)
 const HK = 14.8;                                       // hook height above the seam when rigged
-const RX = [43, 0], MC = [36, -21];                     // reactor and main column centres
+const RX = [39, -13], R2 = [40, 0], MC = [34, -30];    // reactor/stripper, second-stage regenerator, main column
+const RIS = [34.8, -11];                               // riser
+const RL = 4.4;                                        // first-stage regenerator lower (dense bed) radius
 const CR = 3.0;                                        // cyclone ring radius in the head
 // ---------- loads (illustrative) ----------
 const OLDW = 295, NEWW = 280;                          // old head carries some coke and catalyst; new head clean
@@ -45,8 +48,8 @@ const S = [
   { n: 'Mats and crawlers', a: 0, b: 10 },
   { n: 'Superstructure, counterweight, central ballast', a: 10, b: 22 },
   { n: 'Superlift mast + ballast tray', a: 22, b: 34 },
-  { n: 'Raise the 72 m main boom', a: 34, b: 50 },
-  { n: 'Lower the hook, rig the old head', a: 50, b: 62 },
+  { n: 'Raise the 90 m main boom (laid out at 45°)', a: 34, b: 48 },
+  { n: 'Slew over the regenerator, rig the old head', a: 48, b: 62 },
   { n: 'Cut the head free at the seam', a: 62, b: 74 },
   { n: 'Take the weight, tray lifts', a: 74, b: 84 },
   { n: 'Lift until the cyclones clear the shell', a: 84, b: 110 },
@@ -59,13 +62,14 @@ const S = [
   { n: 'Fit up and weld the seam', a: 316, b: 334 },
   { n: 'Unhook, regenerator closed', a: 334, b: 360 },
 ];
-const PH = [0, 50, 84, 168, 288];
+const PH = [0, 48, 84, 168, 288];
 const stepOf = (phi) => { let k = 0; for (let j = 0; j < S.length; j++) if (phi >= S[j].a) k = j; return k; };
 const P = (phi, a, b) => smooth(a, b, phi);
 
 // ---------- the lift as functions of the procedure angle ----------
-const boomAng = (phi) => 4 + (BETA - 4) * P(phi, 34, 50);
+const boomAng = (phi) => 4 + (BETA - 4) * P(phi, 34, 48);
 function slew(phi) {
+  if (phi < 56) return -45 + 45 * P(phi, 48, 54);   // boom laid out and raised at 45 deg, clear of the plant
   if (phi < 110) return 0;
   if (phi < 178) return -90 * P(phi, 110, 148);
   if (phi < 250) return -90 + 180 * P(phi, 178, 226);
@@ -97,9 +101,9 @@ export default {
   meta: {
     pageTitle: 'Demag CC2800: Replacing an FCC Regenerator Head',
     fig: 'Fig. 18',
-    caption: 'Heavy lift · CC2800 superlift · FCC regenerator head with 8 cyclones changed out',
+    caption: 'Heavy lift · CC2800 superlift · R2R first-stage regenerator head with 8 cyclones changed out',
     title: 'Changing an FCC <em>regenerator head</em> with a CC2800',
-    lede: 'A crawler crane in superlift set-up cuts out the regenerator head of a fluid catalytic cracker, with its plenum and four pairs of primary and secondary cyclones hanging below, sets it on a stand, then lifts the new head in and lands it on the shell for welding. The reactor, riser, steel structure and main fractionator stand next to it. Crane figures from Mammoet\'s CC 2800-1 load chart (600 t, 24 to 102 m main boom, 36 to 138 m SSL boom, 300 t superlift ballast, 180 t + 60 t ballast, 10.3 × 8.4 m crawler base) and Barnhart\'s CC 2800 chart (30 m superlift mast, 15 m superlift radius). Head size, weights, radius and plant layout are illustrative, not read from a load chart or a real unit.',
+    lede: 'A crawler crane in superlift set-up changes the first-stage regenerator head of an R2R resid cracker (Technip Energies / Stone & Webster two-stage regeneration design). The head comes out with its plenum and four pairs of primary and secondary cyclones whose long diplegs reach down into the bed, goes onto a tall stand, and the new head is lifted in, lowered and welded. Beside it stand the elevated second-stage regenerator with its external cyclones, the air lift line between the two stages, the reactor/stripper on its riser, the steel structure and the main fractionator, all placed outside the path the load swings through. R2R process from Technip Energies\' FCC flysheet (two-stage regeneration, packed stripper, cold-wall design) and Gauthier et al., Oil & Gas Sci. Tech. 55(2) 2000 (first regenerator burns 40-70 % of the coke, catalyst air-lifted to an elevated second regenerator). Crane figures from Mammoet\'s CC 2800-1 load chart (600 t, 36 to 138 m SSL boom, 300 t superlift ballast, 180 t + 60 t ballast, 10.3 × 8.4 m crawler base) and Barnhart\'s CC 2800 chart (30 m superlift mast, 15 m superlift radius). Vessel sizes, weights, radius, elevations and layout are illustrative, not from a real unit or load chart.',
     titleBlock: { title: 'CC2800 regenerator head lift', dwg: 'HL-CC28-018', scale: 'NTS' },
     alt: 'Interactive 3D Demag CC2800 crawler crane replacing an FCC regenerator head with eight cyclones next to the reactor and main column',
     layout: 'sheet',
@@ -108,15 +112,15 @@ export default {
   start: 2,
   phases: [
     { name: 'Set up the crane', nick: 'build', list: 'Set-up', short: 'SET-UP', key: 'Crawlers, ballast, superlift, boom up', color: C.setup,
-      text: 'The CC2800 is built on timber mats beside the regenerator: crawlers and carbody, 60 t of central ballast, the superstructure with its 180 t counterweight, then the 30 m superlift mast and its ballast tray, which can carry up to 300 t at 15 m behind the slew centre. The 72 m main boom is pinned out on the ground and raised by the superlift mast until the hook hangs 26 m out, over the centre of the regenerator.' },
+      text: 'The CC2800 is built on timber mats beside the regenerator: crawlers and carbody, 60 t of central ballast, the superstructure with its 180 t counterweight, then the 30 m superlift mast and its ballast tray, which can carry up to 300 t at 15 m behind the slew centre. The 90 m main boom is pinned out on the ground at 45°, in a lane clear of the plant, raised by the superlift mast, then slewed round until the hook hangs 26 m out over the centre of the first-stage regenerator.' },
     { name: 'Rig and cut', nick: 'rig', list: 'Rig + cut', short: 'RIG', key: 'Spreader frame on, seam cut, weight taken', color: C.rig,
       text: 'The flue gas spool on top of the head has already been taken out. The hook comes down over the head and a four-point spreader frame is shackled to the lifting lugs. Crews cut the head free around the seam while the crane holds part of the weight, then the hook takes the full load and the superlift tray lifts off the ground.' },
     { name: 'Old head out', nick: 'out', list: 'Old out', short: 'OUT', key: 'Lift clear, slew, set on stand', color: C.out,
-      text: 'The head comes up slowly and straight, because the cyclones and the stubs of their diplegs hang about 8 m below the seam and must not touch the shell. Once they are clear, the crane slews 90° and lowers the old head onto a laydown stand, which holds it by the seam ring so the cyclones hang free inside it.' },
+      text: 'The head comes up slowly and straight, because the cyclone diplegs reach about 18.5 m below the seam, down to their trickle valves in the bed, and must not touch the shell. Only after a 20 m lift are they clear; then the crane slews 90° through an empty quadrant and lowers the old head onto a 20 m stand, which holds it by the seam ring so the diplegs hang free inside it.' },
     { name: 'New head in', nick: 'in', list: 'New in', short: 'IN', key: 'Pick, slew, lower into the shell', color: C.in,
-      text: 'The new head, built in the shop with its plenum, cyclones and refractory already fitted, waits on its own stand on the other side. The crane slews round, picks it up, lifts it high enough for the cyclones to clear the shell and slews it back over the regenerator.' },
+      text: 'The new head, built in the shop with its plenum, cyclones and refractory already fitted, waits on its own tall stand on the other side. The crane slews round, picks it up, lifts it 36 m so the dipleg ends clear the shell top and slews it back over the regenerator. The second-stage regenerator, reactor, structure and main column all sit beyond the 31 m swing radius of the head.' },
     { name: 'Close up', nick: 'close', list: 'Close', short: 'CLOSE', key: 'Land, weld, unhook', color: C.close,
-      text: 'The head is lowered with guide pins so the cyclones go down into the shell without touching, then lands on the seam. It is fitted up and welded around the seam, the hook is released and the diplegs and flue gas spool are joined up afterwards.' },
+      text: 'The head is lowered with guide pins so the diplegs and cyclones go down into the shell without touching, then lands on the seam. It is fitted up and welded around the seam, the hook is released and the diplegs and flue gas spool are joined up afterwards.' },
   ],
   bounds: () => PH,
   instances: { count: 1, label: 'Lift', short: 'Lift', offset: [0] },
@@ -138,8 +142,8 @@ export default {
   actions: [
     { label: 'Jump to the lift-out', run: () => window.__sheet?.jumpTo(100, 0) },
   ],
-  view: { target: [1.9, 2.9, 0.4], dir: [0.42, 0.3, 1], radius: 4.6, radiusFigure: 4.4, radiusCompact: 5.2, minDist: 3, maxDist: 60,
-    box: [[-2.2, 0, -3.1], [5.4, 7.4, 3.1]] },
+  view: { target: [2.0, 3.6, 0.0], dir: [0.42, 0.3, 1], radius: 5.2, radiusFigure: 5.0, radiusCompact: 5.8, minDist: 3, maxDist: 60,
+    box: [[-2.2, 0, -3.3], [5.3, 9.6, 3.1]] },
   compactCallouts: [6, 8, 9, 10, 13, 16],
 
   build(kit, { state }) {
@@ -279,19 +283,19 @@ export default {
     // ================= regenerator shell (stays) =================
     const regen = new THREE.Group(); root.add(regen); regen.position.set(R, 0, 0);
     const PHC = 0.35, HW = 0.85, CUT0 = PHC + HW, CUTL = Math.PI * 2 - 2 * HW;        // cutaway opening faces the default camera
-    regen.add(part(lathe([[4.1, 0], [4.25, 0], [4.25, 7.4], [4.1, 7.4], [4.1, 0]]), DARK, { edges: 40 }));
-    regen.add(part(lathe([[3.9, 0], [4.8, 0], [4.8, 0.4], [3.9, 0.4]]), DARK, { edges: 40 }));
-    regen.add(part(lathe([[0.01, 7.0], [1.6, 7.1], [3.0, 7.5], [3.9, 8.1], [4.2, 8.8], [4.2, 19], [RS, 23]]), SHELL, { edges: 40 }));
+    regen.add(part(lathe([[RL - 0.25, 0], [RL - 0.1, 0], [RL - 0.1, 7.4], [RL - 0.25, 7.4], [RL - 0.25, 0]]), DARK, { edges: 40 }));
+    regen.add(part(lathe([[RL - 0.5, 0], [RL + 0.5, 0], [RL + 0.5, 0.4], [RL - 0.5, 0.4]]), DARK, { edges: 40 }));
+    regen.add(part(lathe([[0.01, 6.5], [1.6, 6.6], [3.0, 7.0], [4.1, 7.8], [RL, 8.6]]), SHELL, { edges: 40 }));
     const upFull = new THREE.Group(), upCut = new THREE.Group(); regen.add(upFull, upCut);
-    const upPts = [[RS, 23], [RS, SEAM - 0.3], [RS + 0.3, SEAM - 0.3], [RS + 0.3, SEAM], [RS - 0.25, SEAM]];
+    const upPts = [[RL, 8.6], [RL, 18], [RS, 21], [RS, SEAM - 0.3], [RS + 0.3, SEAM - 0.3], [RS + 0.3, SEAM], [RS - 0.25, SEAM]];
     upFull.add(part(lathe(upPts), SHELL, { edges: 40 }));
-    upCut.add(part(lathe(upPts, 56, CUT0, CUTL), SHELL, { edges: 40 }), part(lathe([[RS - 0.25, 23], [RS - 0.25, SEAM]], 56, CUT0, CUTL), REFR, { edges: false }));
-    for (const [y, a0, a1] of [[12, 0.2, 2.6], [23.5, -0.6, 3.6], [34.4, -1.2, 4.4]]) {
-      const pr = platform(0, 0, (y < 20 ? 4.2 : RS) + 0.4, (y < 20 ? 4.2 : RS) + 1.7, y, a0, a1);
+    upCut.add(part(lathe(upPts, 56, CUT0, CUTL), SHELL, { edges: 40 }), part(lathe([[RL - 0.25, 8.6], [RL - 0.25, 18], [RS - 0.25, 21], [RS - 0.25, SEAM]], 56, CUT0, CUTL), REFR, { edges: false }));
+    for (const [y, a0, a1] of [[13, 1.9, 3.4], [22.5, 1.9, 4.4], [34.4, 1.9, 4.4]]) {             // platforms on the crane side, clear of the pipes
+      const pr = platform(0, 0, (y < 20 ? RL : RS) + 0.4, (y < 20 ? RL : RS) + 1.7, y, a0, a1);
       regen.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false }));
     }
     regen.add(part(ladder(-(RS + 0.9) * Math.cos(2.4), (RS + 0.9) * Math.sin(2.4), 0.5, 35.5, -Math.cos(2.4), Math.sin(2.4)), RAIL, { edges: false, outline: false }));
-    regen.add(part(mergeG([beam(V3(0, 9.5, -4.2), V3(0, 9.5, -9.5), 1.6, true), beam(V3(0, 9.5, -9.5), V3(0, 0.4, -9.5), 1.6, true)]), PIPE, { edges: 30 }));   // air main
+    regen.add(part(mergeG([beam(V3(0, 9.5, -RL), V3(0, 9.5, -9.5), 1.6, true), beam(V3(0, 9.5, -9.5), V3(0, 0.4, -9.5), 1.6, true)]), PIPE, { edges: 30 }));   // combustion air main
     regen.add(part(mergeG([new THREE.CylinderGeometry(0.6, 0.6, 1.0, 18).rotateZ(Math.PI / 2).translate(-4.6, 14, 0), new THREE.CylinderGeometry(0.9, 0.9, 0.15, 18).rotateZ(Math.PI / 2).translate(-5.1, 14, 0)]), SHELL, { edges: 30 }));   // manway
     // cut / weld line
     const NSEG = 36, glow = [];
@@ -317,9 +321,11 @@ export default {
       for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; g.add(part(box(0.35, 1.1, 0.9, 0, 0, 0).rotateY(-a).translate(LUG_R * Math.cos(a), LUG_Y + 0.4, -LUG_R * Math.sin(a)), DARK, { edges: 30 })); }
       // cyclones: primaries at 0/90/180/270, secondaries at 45/135/225/315 (angles measured from +z, towards +x)
       const cyc = [];
-      const cyclone = (a, r, yTop, barrel, cone) => {
+      const dl = [];
+      const cyclone = (a, r, yTop, barrel, cone, rd, yEnd) => {
         const x = CR * Math.sin(a), z = CR * Math.cos(a);
-        cyc.push(lathe([[0.01, yTop], [r, yTop], [r, yTop - barrel], [0.26, yTop - barrel - cone], [0.26, -8.0], [0.01, -8.0]], 28).translate(x, 0, z));
+        cyc.push(lathe([[0.01, yTop], [r, yTop], [r, yTop - barrel], [rd, yTop - barrel - cone], [rd, -yEnd], [0.01, -yEnd]], 28).translate(x, 0, z));
+        dl.push(box(rd * 2.6, 0.9, rd * 2.6, x, -yEnd - 0.2, z), box(0.08, 0.8, rd * 2.4, x + rd * 1.35, -yEnd - 0.3, z));   // trickle valve
         cyc.push(cylY(r * 0.5, yTop, yTop + 0.5, 18).translate(x, 0, z));
         const t = V3(Math.cos(a), 0, -Math.sin(a));                      // tangent
         cyc.push(box(r * 1.0, barrel * 0.32, r * 0.9, 0, 0, 0).rotateY(a).translate(x + t.x * r * 0.9, yTop - barrel * 0.2, z + t.z * r * 0.9));
@@ -328,13 +334,15 @@ export default {
       const hang = [];
       for (let k = 0; k < 4; k++) {
         const ap = k * Math.PI / 2, as = ap + Math.PI / 4;
-        const p = cyclone(ap, 0.75, 0.8, 3.4, 3.8), s = cyclone(as, 0.6, 1.0, 3.0, 3.8);
+        const p = cyclone(ap, 0.75, 0.8, 4.0, 4.2, 0.3, DLP), s = cyclone(as, 0.6, 1.0, 3.4, 4.2, 0.22, DLS);
         cyc.push(beam(V3(p.x, 1.25, p.z), V3(s.x * 0.85, 0.65, s.z * 0.85), 0.6));                // crossover duct primary -> secondary
         cyc.push(cylY(0.3, 1.0, 1.65, 14).translate(s.x, 0, s.z));                                  // secondary outlet into plenum
         for (const q of [p, s]) hang.push(beam(V3(q.x, q.y + 0.3, q.z), V3(q.x * 1.05, 0.6 + Math.sqrt((RS - 0.25) ** 2 - (CR * 1.05) ** 2), q.z * 1.05), 0.12, true));
       }
       g.add(part(mergeG(cyc), cycMat, { edges: 35 }));
       g.add(part(mergeG(hang), DARK, { edges: false, outline: false }));
+      for (const y of [-10, -14]) dl.push(new THREE.TorusGeometry(CR, 0.08, 6, 48).rotateX(Math.PI / 2).translate(0, y, 0));   // dipleg bracing rings
+      g.add(part(mergeG(dl), DARK, { edges: false }));
       // spreader frame + slings
       const spreader = new THREE.Group(); g.add(spreader);
       const c4 = [0, 1, 2, 3].map((k) => { const a = Math.PI / 4 + k * Math.PI / 2; return [LUG_R * Math.cos(a), -LUG_R * Math.sin(a)]; });
@@ -348,61 +356,83 @@ export default {
     // laydown stands
     function stand(z) {
       const s = new THREE.Group(); root.add(s); s.position.set(0, 0, z);
-      const legs = []; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8; legs.push(cylY(0.3, 0.3, STAND - 0.3, 10).translate(4.9 * Math.cos(a), 0, 4.9 * Math.sin(a))); legs.push(box(1.2, 0.3, 1.2, 4.9 * Math.cos(a), 0.15, 4.9 * Math.sin(a))); }
+      const legs = [], lp = (k, y) => { const a = k / 8 * Math.PI * 2 + Math.PI / 8; return V3(4.9 * Math.cos(a), y, 4.9 * Math.sin(a)); };
+      for (let k = 0; k < 8; k++) { const q = lp(k, 0); legs.push(cylY(0.38, 0.3, STAND - 0.3, 10).translate(q.x, 0, q.z), box(1.4, 0.3, 1.4, q.x, 0.15, q.z)); for (const [y0, y1] of [[0.6, 7], [7, 14], [14, STAND - 0.6]]) legs.push(beam(lp(k, y0), lp(k + 1, y1), 0.18, true), beam(lp(k + 1, y0), lp(k, y1), 0.18, true)); }
       s.add(part(mergeG(legs), STRUC, { edges: 30 }));
-      s.add(part(mergeG([lathe([[4.6, STAND - 0.5], [5.4, STAND - 0.5], [5.4, STAND], [4.6, STAND], [4.6, STAND - 0.5]], 40), new THREE.TorusGeometry(4.9, 0.14, 6, 40).rotateX(Math.PI / 2).translate(0, 4.0, 0)]), STRUC, { edges: 30 }));
+      s.add(part(mergeG([lathe([[4.6, STAND - 0.5], [5.4, STAND - 0.5], [5.4, STAND], [4.6, STAND], [4.6, STAND - 0.5]], 40), new THREE.TorusGeometry(4.9, 0.16, 6, 40).rotateX(Math.PI / 2).translate(0, 7.0, 0), new THREE.TorusGeometry(4.9, 0.16, 6, 40).rotateX(Math.PI / 2).translate(0, 14.0, 0)]), STRUC, { edges: 30 }));
       return s;
     }
     const standOld = stand(R), standNew = stand(-R);
 
-    // ================= reactor / stripper, riser, standpipes =================
+    // ================= R2R reactor side: stripper/reactor, riser, standpipes, lift line =================
     const rx = new THREE.Group(); root.add(rx);
-    rx.add(part(lathe([[0.01, 9], [0.6, 9], [0.6, 10.5], [2.2, 12], [2.2, 30], [3.5, 32], [3.5, 46], [3.1, 47.6], [2.2, 48.6], [0.9, 49.1], [0.9, 51], [0.01, 51]]).translate(RX[0], 0, RX[1]), SHELL, { edges: 40 }));
-    const RIS = V3(36.8, 0, -2.0);
-    rx.add(part(mergeG([cylY(0.7, 6, 47.4, 24).translate(RIS.x, 0, RIS.z), new THREE.SphereGeometry(1.0, 20, 12).translate(RIS.x, 48, RIS.z), beam(V3(RIS.x, 48, RIS.z), V3(RX[0] - 3.2, 46.5, -1.0), 1.5, true),
-      new THREE.SphereGeometry(1.1, 20, 12).translate(RIS.x, 6, RIS.z), cylY(0.5, 1.2, 5.2, 18).translate(RIS.x, 0, RIS.z)]), PIPE, { edges: 30 }));
-    const rcsp = [V3(R + 4.0, 10.5, -1.4), V3(RIS.x - 0.8, 6.6, RIS.z)], scsp = [V3(RX[0] - 0.2, 9.2, 0.9), V3(R + 4.5, 20.5, 1.3)];
-    rx.add(part(mergeG([beam(rcsp[0], rcsp[1], 1.0, true), beam(scsp[0], scsp[1], 1.0, true)]), PIPE, { edges: 30 }));
-    for (const [a, b] of [rcsp, scsp]) { const m = a.clone().lerp(b, 0.5); rx.add(part(box(1.6, 1.3, 1.6, m.x, m.y, m.z), DARK, { edges: 30 })); }   // slide valves
-    for (const y of [30.5, 46.5]) { const pr = platform(RX[0], RX[1], (y < 31 ? 2.2 : 3.5) + 0.3, (y < 31 ? 2.2 : 3.5) + 1.4, y, -0.4, 2.2); rx.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
-    // reactor vapour line to the main column
-    const vl = [V3(RX[0], 51, 0), V3(RX[0], 54, 0), V3(RX[0], 54, MC[1]), V3(MC[0] + 4.4, 54, MC[1]), V3(MC[0] + 4.4, 12, MC[1]), V3(MC[0] + 2.9, 12, MC[1])];
-    rx.add(part(mergeG([...vl.slice(0, -1).map((a, i) => beam(a, vl[i + 1], 1.6, true)), ...vl.slice(1, -1).map((p) => new THREE.SphereGeometry(0.8, 16, 10).translate(p.x, p.y, p.z))]), PIPE, { edges: 30 }));
-    rx.add(part(mergeG([box(0.5, 53.2, 0.5, RX[0] - 1.6, 26.6, -12), box(0.5, 53.2, 0.5, RX[0] + 1.6, 26.6, -12), box(3.7, 0.5, 0.6, RX[0], 53.0, -12)]), STRUC, { edges: 30 }));
-    // flue gas line ending in a blind flange: the spool to the head has been taken out
-    rx.add(part(mergeG([beam(V3(R + 6.6, 45.4, 0), V3(34, 45.4, 0), 1.8, true), beam(V3(34, 45.4, 0), V3(34, 45.4, 8.5), 1.8, true), new THREE.SphereGeometry(0.9, 16, 10).translate(34, 45.4, 0), new THREE.SphereGeometry(0.01, 4, 2)]), PIPE, { edges: 30 }));
-    rx.add(part(new THREE.CylinderGeometry(1.3, 1.3, 0.3, 24).rotateZ(Math.PI / 2).translate(R + 6.5, 45.4, 0), DARK, { edges: 30 }));
+    rx.add(part(lathe([[0.01, 21], [0.5, 21], [0.5, 22], [2.0, 24], [2.0, 36], [3.2, 38], [3.2, 51], [2.8, 52.6], [2.0, 53.6], [0.8, 54], [0.8, 56.5], [0.01, 56.5]]).translate(RX[0], 0, RX[1]), SHELL, { edges: 40 }));
+    for (const y of [36.5, 51.6]) { const r0 = y < 40 ? 2.0 : 3.2, pr = platform(RX[0], RX[1], r0 + 0.3, r0 + 1.3, y, 3.95, 6.2); rx.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
+    // riser with wye, feed injectors and crossover into the reactor head
+    const rTop = V3(RX[0] - 2.2, 53.4, RX[1] + 1.05);
+    rx.add(part(mergeG([cylY(0.7, 7.5, 56.5, 24).translate(RIS[0], 0, RIS[1]), new THREE.SphereGeometry(0.85, 20, 12).translate(RIS[0], 56.9, RIS[1]), beam(V3(RIS[0], 56.9, RIS[1]), rTop, 1.4, true),
+      new THREE.SphereGeometry(1.1, 20, 12).translate(RIS[0], 7.5, RIS[1]), cylY(0.5, 2.0, 7.0, 18).translate(RIS[0], 0, RIS[1]),
+      ...[0, 1, 2, 3].map((k) => { const a = k * Math.PI / 2 + 0.4; return beam(V3(RIS[0] + 0.6 * Math.cos(a), 11.5, RIS[1] + 0.6 * Math.sin(a)), V3(RIS[0] + 1.6 * Math.cos(a), 10.6, RIS[1] + 1.6 * Math.sin(a)), 0.3, true); })]), PIPE, { edges: 30 }));
+    const rgsp = [V3(R2[0] - 1.4, 28.6, R2[1] - 1.2), V3(RIS[0] + 0.6, 8.2, RIS[1] + 0.8)];                      // regenerated catalyst standpipe from stage 2
+    const spsp = [V3(RX[0] - 0.4, 21, RX[1] + 0.4), V3(R + RL * 0.707, 17, -RL * 0.707)];                   // spent catalyst standpipe to stage 1
+    rx.add(part(mergeG([beam(rgsp[0], rgsp[1], 1.0, true), beam(spsp[0], spsp[1], 1.0, true)]), PIPE, { edges: 30 }));
+    for (const [a, b] of [rgsp, spsp]) { const m = a.clone().lerp(b, 0.45); rx.add(part(box(1.5, 1.2, 1.5, m.x, m.y, m.z), DARK, { edges: 30 })); }   // slide valves
+    const lift = [V3(R + RL - 0.1, 10.5, 0), V3(R2[0], 10.5, 0), V3(R2[0], 27.7, 0)];                       // air lift line, stage 1 -> stage 2
+    rx.add(part(mergeG([beam(lift[0], lift[1], 1.2, true), beam(lift[1], lift[2], 1.2, true), new THREE.SphereGeometry(0.75, 16, 10).translate(lift[1].x, lift[1].y, 0), cylY(0.35, 0.4, 9.9, 12).translate(R2[0], 0, 0)]), PIPE, { edges: 30 }));
 
-    // ================= steel structure around the reactor =================
+    // ================= second-stage regenerator, elevated, with external cyclones =================
+    const r2 = new THREE.Group(); root.add(r2); r2.position.set(R2[0], 0, R2[1]);
+    r2.add(part(lathe([[0.01, 27.6], [0.7, 27.6], [0.7, 28.2], [3.8, 31], [3.8, 45], [3.4, 46.8], [2.4, 48], [1.0, 48.5], [0.01, 48.5]]), SHELL, { edges: 40 }));
+    const r2s = [];
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, x = 4.8 * Math.cos(a), z = 4.8 * Math.sin(a); r2s.push(box(0.8, 31, 0.8, x, 15.5, z), box(1.6, 0.3, 1.6, x, 0.15, z)); }
+    r2s.push(new THREE.TorusGeometry(4.6, 0.35, 8, 48).rotateX(Math.PI / 2).translate(0, 31, 0));
+    r2.add(part(mergeG(r2s), STRUC, { edges: 30 }));
+    const xc = [], xo = [];
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + k * Math.PI / 2, c = Math.cos(a), sN = Math.sin(a), x = 5.8 * c, z = 5.8 * sN;
+      xc.push(lathe([[0.01, 46.5], [0.9, 46.5], [0.9, 41.5], [0.3, 38.5], [0.3, 36.2], [0.01, 36.2]], 28).translate(x, 0, z));
+      xc.push(beam(V3(x, 36.6, z), V3(3.7 * c, 33.6, 3.7 * sN), 0.6, true));                                   // dipleg back into the bed
+      xc.push(beam(V3(3.6 * c, 45.3, 3.6 * sN), V3(5.2 * c, 45.3, 5.2 * sN), 1.3));                             // inlet duct
+      xo.push(cylY(0.45, 46.5, 50.6, 16).translate(x, 0, z), beam(V3(x, 50.6, z), V3(0, 52, 0), 0.9, true));
+    }
+    r2.add(part(mergeG(xc), SHELL, { edges: 35 }));
+    r2.add(part(mergeG([...xo, new THREE.SphereGeometry(1.1, 18, 12).translate(0, 52, 0), cylY(0.8, 52, 55, 18), new THREE.SphereGeometry(0.8, 14, 10).translate(0, 55, 0), beam(V3(0, 55, 0), V3(12, 55, 0), 1.6, true)]), PIPE, { edges: 30 }));   // flue gas header out
+
+    // first-stage flue gas line ending in a blind flange: the spool to the head has been taken out
+    rx.add(part(mergeG([beam(V3(R + 6.6, 50, 0), V3(34.4, 50, 0), 1.8, true), new THREE.SphereGeometry(0.9, 16, 10).translate(34.4, 50, 0), beam(V3(34.4, 50, 0), V3(34.4, 60, 0), 1.8, true), new THREE.SphereGeometry(0.9, 16, 10).translate(34.4, 60, 0), beam(V3(34.4, 60, 0), V3(52, 60, 0), 1.8, true)]), PIPE, { edges: 30 }));
+    rx.add(part(new THREE.CylinderGeometry(1.3, 1.3, 0.3, 24).rotateZ(Math.PI / 2).translate(R + 6.5, 50, 0), DARK, { edges: 30 }));
+    // reactor vapour line to the main fractionator
+    const mcIn = V3(MC[0] + 2.55, 12, MC[1] + 1.55);
+    const vl = [V3(RX[0], 56.5, RX[1]), V3(RX[0], 62, RX[1]), V3(RX[0], 62, MC[1] + 3), V3(RX[0], 12, MC[1] + 3), mcIn];
+    rx.add(part(mergeG([...vl.slice(0, -1).map((a, i) => beam(a, vl[i + 1], 1.6, true)), ...vl.slice(1, -1).map((p) => new THREE.SphereGeometry(0.8, 16, 10).translate(p.x, p.y, p.z))]), PIPE, { edges: 30 }));
+    rx.add(part(mergeG([20, 32, 44, 56].map((y) => beam(V3(RX[0], y, MC[1] + 3), V3(MC[0] + 2.4, y, MC[1] + 1.5), 0.3))), STRUC, { edges: false }));   // pipe guides off the column
+
+    // ================= steel structure (perimeter frame around reactor and stage 2) =================
     const st = new THREE.Group(); root.add(st);
-    const XS = [34, 40, 46, 52], ZS = [-6, 6], LV = [8, 16, 24, 32, 40, 48];
+    const SX = [33, 40.5, 48], SZ = [-20, 6], LV = [8, 16, 24, 32, 40, 48, 57.5], TOPC = 58;
+    const cols = [...SX.flatMap((x) => SZ.map((z) => [x, z])), [48, -7]];
     const sg = [], gr = [], rl = [];
-    for (const x of XS) for (const z of ZS) sg.push(box(0.6, 50, 0.6, x, 25, z));
+    for (const [x, z] of cols) sg.push(box(0.6, TOPC, 0.6, x, TOPC / 2, z), box(1.2, 0.3, 1.2, x, 0.15, z));
     for (const y of LV) {
-      for (const z of ZS) sg.push(beam(V3(XS[0], y, z), V3(XS[3], y, z), 0.5));
-      for (const x of XS) sg.push(beam(V3(x, y, ZS[0]), V3(x, y, ZS[1]), 0.5));
-      for (const z of ZS) gr.push(box(18, 0.08, 1.6, 43, y + 0.29, z - Math.sign(z) * 0.8));
-      for (const x of [XS[0], XS[3]]) gr.push(box(1.6, 0.08, 10.4, x - Math.sign(x - 43) * 0.8, y + 0.29, 0));
-      for (const z of ZS) rl.push(box(18, 0.06, 0.06, 43, y + 1.4, z + Math.sign(z) * 0.1));
+      for (const z of SZ) { sg.push(beam(V3(SX[0], y, z), V3(SX[2], y, z), 0.5)); gr.push(box(15, 0.08, 1.6, 40.5, y + 0.29, z === 6 ? 7.1 : -18.9)); rl.push(box(15, 0.06, 0.06, 40.5, y + 1.4, z === 6 ? 7.85 : -18.15)); }
+      for (const x of [SX[0], SX[2]]) sg.push(beam(V3(x, y, SZ[0]), V3(x, y, SZ[1]), 0.5));
+      gr.push(box(1.4, 0.08, 26, 47.0, y + 0.29, -7));
     }
-    for (let i = 0; i < LV.length; i++) {                            // X-bracing on the outer faces
+    for (let i = 0; i < 6; i++) {                                    // X-bracing on the two outer faces, below the top bay
       const y0 = i ? LV[i - 1] : 0, y1 = LV[i];
-      for (const z of ZS) sg.push(beam(V3(46, y0, z), V3(52, y1, z), 0.3), beam(V3(52, y0, z), V3(46, y1, z), 0.3));
-      sg.push(beam(V3(52, y0, -6), V3(52, y1, 6), 0.3), beam(V3(52, y0, 6), V3(52, y1, -6), 0.3));
+      for (const [a, b] of [[33, 40.5], [40.5, 48]]) sg.push(beam(V3(a, y0, -20), V3(b, y1, -20), 0.3), beam(V3(b, y0, -20), V3(a, y1, -20), 0.3));
+      for (const [a, b] of [[-20, -7], [-7, 6]]) sg.push(beam(V3(48, y0, a), V3(48, y1, b), 0.3), beam(V3(48, y0, b), V3(48, y1, a), 0.3));
     }
-    sg.push(box(0.6, 0.6, 12, 34, 50, 0));
     st.add(part(mergeG(sg), STRUC, { edges: 30 }), part(mergeG(gr), GRATE, { edges: false }), part(mergeG(rl), RAIL, { edges: false, outline: false }));
-    // walkway bridge from the structure to the regenerator platform at 34.4 m
-    st.add(part(box(34 - (R + RS + 1.5), 0.1, 1.4, (34 + R + RS + 1.5) / 2, 34.4, 3.5), GRATE, { edges: 30 }));
 
     // ================= main fractionator =================
     const mc = new THREE.Group(); root.add(mc); mc.position.set(MC[0], 0, MC[1]);
     mc.add(part(lathe([[0.01, 5], [1.2, 5.2], [2.4, 5.7], [3.0, 6.6], [3.0, 58], [2.4, 59], [1.2, 59.6], [0.6, 59.8], [0.6, 61], [0.01, 61]]), COL, { edges: 40 }));
     mc.add(part(lathe([[2.9, 0], [3.05, 0], [3.05, 6.2], [2.9, 6.2], [2.9, 0]]), DARK, { edges: 40 }));
-    for (const y of [14, 22, 30, 38, 46, 54]) { const pr = platform(0, 0, 3.3, 4.6, y, 3.4, 6.6); mc.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
-    mc.add(part(ladder(3.6 * Math.cos(4.0), -3.6 * Math.sin(4.0), 1, 55, Math.cos(4.0), -Math.sin(4.0)), RAIL, { edges: false, outline: false }));
-    mc.add(part(mergeG([cylY(0.6, 61, 62.5, 16), new THREE.SphereGeometry(0.7, 14, 10).translate(0, 63, 0), beam(V3(0, 63, 0), V3(5, 63, 0), 1.2, true), beam(V3(5, 63, 0), V3(5, 40, 0), 1.2, true)]), PIPE, { edges: 30 }));   // overhead line
-    for (const [y, a] of [[20, 2.4], [34, 0.8], [48, 2.0]]) mc.add(part(mergeG([new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16).rotateZ(Math.PI / 2).translate(3.4, y, 0), new THREE.CylinderGeometry(0.7, 0.7, 0.16, 16).rotateZ(Math.PI / 2).translate(4.0, y, 0)]).rotateY(a), COL, { edges: 30 }));
+    for (const y of [16, 24, 32, 40, 48, 56]) { const pr = platform(0, 0, 3.3, 4.6, y, 3.3, 5.6); mc.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
+    mc.add(part(ladder(3.6 * Math.cos(4.0), -3.6 * Math.sin(4.0), 1, 57, Math.cos(4.0), -Math.sin(4.0)), RAIL, { edges: false, outline: false }));
+    mc.add(part(mergeG([cylY(0.6, 61, 62.5, 16), new THREE.SphereGeometry(0.7, 14, 10).translate(0, 63, 0), beam(V3(0, 63, 0), V3(-5, 63, 0), 1.2, true), beam(V3(-5, 63, 0), V3(-5, 40, 0), 1.2, true)]), PIPE, { edges: 30 }));   // overhead line
+    for (const [y, a] of [[20, 2.4], [34, 3.4], [48, 2.0]]) mc.add(part(mergeG([new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16).rotateZ(Math.PI / 2).translate(3.4, y, 0), new THREE.CylinderGeometry(0.7, 0.7, 0.16, 16).rotateZ(Math.PI / 2).translate(4.0, y, 0)]).rotateY(a), COL, { edges: 30 }));
 
     // ================= ropes, working radius =================
     const MAXSEG = 60;
@@ -488,7 +518,7 @@ export default {
       ties.forEach((m, k) => { rod(m, mh.clone().setZ(k ? -1.4 : 1.4), V3(-TRAY_R, tray.position.y + 4.1, k ? -1.4 : 1.4)); m.visible = tray.visible && mast.visible; });
 
       // heads
-      const op = slewPos(slew(Math.min(phi, 160))), np = slewPos(slew(Math.max(phi, 226)));
+      const op = phi < 84 ? V3(R, 0, 0) : slewPos(slew(Math.min(phi, 160))), np = slewPos(slew(Math.max(phi, 226)));
       oldH.g.position.set(op.x, oldY(phi), op.z);
       newH.g.position.set(np.x, newY(phi), np.z);
       oldH.spreader.visible = phi >= 58 && phi < 176; newH.spreader.visible = phi >= 232 && phi < 340;
@@ -496,14 +526,14 @@ export default {
       // hook (slewing frame)
       const HI = tip.y - 10;
       let hy;
-      if (phi < 50) hy = Math.max(tip.y - 12, 3);
-      else if (phi < 60) hy = (tip.y - 12) + (SEAM + HK - tip.y + 12) * P(phi, 50, 58);
+      if (phi < 54) hy = Math.max(tip.y - 12, 3);
+      else if (phi < 60) hy = (tip.y - 12) + (SEAM + HK - tip.y + 12) * P(phi, 54, 60);
       else if (phi < 168) hy = oldY(phi) + HK;
       else if (phi < 226) hy = STAND + HK + (HI - STAND - HK) * P(phi, 168, 178);
       else if (phi < 334) hy = phi < 236 ? HI + (STAND + HK - HI) * P(phi, 226, 234) : newY(phi) + HK;
       else hy = SEAM + HK + (HI - SEAM - HK) * P(phi, 336, 350);
       hy = Math.min(hy, tip.y - 4.5);
-      const hx = phi < 50 ? tip.x : R + (tip.x - R) * (1 - P(phi, 50, 54));
+      const hx = phi < 54 ? tip.x : R + (tip.x - R) * (1 - P(phi, 54, 57));
       hook.position.set(hx, hy, 0); hook.visible = phi >= 40;
       // cut and weld line
       const nCut = phi >= 62 && phi < 74 ? Math.ceil(P(phi, 63, 73) * NSEG) : phi >= 316 && phi < 334 ? Math.ceil(P(phi, 317, 333) * NSEG) : 0;
@@ -536,21 +566,23 @@ export default {
         { n: 5, name: 'Superlift tray, up to 300 t at R 15 m', at: during(28, 360, (v) => into(v, W_(tray, 3.2, 2.6, 3.8))) },
         { n: 6, name: `Main boom ${BOOM} m (SSL)`, at: during(32, 360, (v) => into(v, W_(boom, BOOM * 0.45, 1.5, 1.5))) },
         { n: 7, name: 'Hook block + spreader frame', at: during(44, 360, (v) => into(v, W_(hook, 0.8, 2.0, 1.0))) },
-        { n: 8, name: 'Regenerator head (old / new)', at: (v) => into(v, W_(headNow(), 3.0, 4.6, 2.6)) },
+        { n: 8, name: 'Stage-1 regenerator head (old / new)', at: (v) => into(v, W_(headNow(), 3.0, 4.6, 2.6)) },
         { n: 9, name: 'Primary cyclones (4)', at: (v) => into(v, W_(headNow(), 0, -2.0, CR + 0.75)) },
         { n: 10, name: 'Secondary cyclones (4)', at: (v) => into(v, W_(headNow(), (CR + 0.6) * 0.707, -2.6, (CR + 0.6) * 0.707)) },
         { n: 11, name: 'Plenum + flue gas outlet', at: (v) => into(v, W_(headNow(), 0.9, 6.8, 0.9)) },
-        { n: 12, name: 'Regenerator shell, seam cut line', at: (v) => into(v, W_(regen, 2.2, SEAM - 6, 4.5)) },
-        { n: 13, name: 'Reactor / stripper', at: (v) => into(v, W_(rx, RX[0] + 2.5, 40, 2.5)) },
-        { n: 14, name: 'Riser + catalyst standpipes', at: (v) => into(v, W_(rx, RIS.x, 26, RIS.z + 0.7)) },
-        { n: 15, name: 'Steel structure', at: (v) => into(v, W_(st, 52, 36, 6)) },
+        { n: 12, name: 'Stage-1 regenerator, seam cut line', at: (v) => into(v, W_(regen, 2.2, SEAM - 6, 4.5)) },
+        { n: 13, name: 'Reactor / stripper', at: (v) => into(v, W_(rx, RX[0] + 2.3, 44, RX[1] + 2.3)) },
+        { n: 14, name: 'Riser + catalyst standpipes', at: (v) => into(v, W_(rx, RIS[0], 30, RIS[1] + 0.7)) },
+        { n: 15, name: 'Steel structure', at: (v) => into(v, W_(st, 48, 36, 6)) },
         { n: 16, name: 'Main fractionator', at: (v) => into(v, W_(mc, 2.2, 42, 2.4)) },
+        { n: 19, name: 'Stage-2 regenerator, external cyclones', at: (v) => into(v, W_(r2, 4.1, 44, 4.1)) },
+        { n: 20, name: 'Air lift line, stage 1 to stage 2', at: (v) => into(v, W_(rx, R2[0], 18, 0.6)) },
         { n: 17, name: 'Laydown stands', at: (v) => into(v, W_(standOld, 3.5, STAND, 3.5)) },
-        { n: 18, name: 'Flue gas line, spool removed', at: (v) => into(v, W_(rx, R + 7.5, 46.4, 0)) },
+        { n: 18, name: 'Flue gas line, spool removed', at: (v) => into(v, W_(rx, R + 7.5, 51, 0)) },
       ],
       readouts: [
         { label: 'Now', value: ({ phi }) => S[stepOf(phi)].n },
-        { label: 'Radius', value: ({ phi }) => (phi < 50 ? `boom at ${Math.round(boomAng(phi))}°` : `${R} m · boom ${BOOM} m at ${BETA.toFixed(1)}°`) },
+        { label: 'Radius', value: ({ phi }) => (phi < 48 ? `boom at ${Math.round(boomAng(phi))}°` : `${R} m · boom ${BOOM} m at ${BETA.toFixed(1)}°`) },
         { label: 'Hook load', value: ({ phi }) => { const g = Math.round(gross(phi)), m = Math.round(mainLoad(phi)); return phi < 40 ? 'no hook yet' : m > 0 ? { text: `${g} t gross · head ${m} t`, cls: 'on' } : `${g} t (block${rigged(phi) ? ' + rigging' : ''})`; } },
         { label: 'Seam elevation', value: ({ phi }) => `${seamNow(phi).toFixed(1)} m (${phi < 170 ? 'old' : 'new'} head)` },
         { label: 'Slew', value: ({ phi }) => `${Math.round(-slew(phi))}°` },
