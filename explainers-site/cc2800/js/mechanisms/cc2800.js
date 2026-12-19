@@ -35,7 +35,7 @@ const LIFT = 20;                                       // lift height so the 18.
 const STAND = 20;                                      // laydown stand top (diplegs hang inside it)
 const DLP = 17, DLS = 18.5;                            // dipleg ends below the seam: primary, secondary (illustrative)
 const HK = 14.8;                                       // hook height above the seam when rigged
-const RX = [39, -13], R2 = [40, 0], MC = [34, -30];    // reactor/stripper, second-stage regenerator, main column
+const RX = [39, -13], R2 = [40, 0], MC = [46, -30];    // reactor/stripper, second-stage regenerator, main column
 const RIS = [39, -13];                                 // internal riser: up the stripper axis into the reactor (S&W)
 const RL = 4.4;                                        // first-stage regenerator lower (dense bed) radius
 const CR = 3.0;                                        // cyclone ring radius in the head
@@ -142,7 +142,7 @@ export default {
   actions: [
     { label: 'Jump to the lift-out', run: () => window.__sheet?.jumpTo(100, 0) },
   ],
-  view: { target: [2.0, 3.6, 0.0], dir: [0.42, 0.3, 1], radius: 5.2, radiusFigure: 5.0, radiusCompact: 5.8, minDist: 3, maxDist: 60,
+  view: { target: [2.0, 3.6, 0.0], dir: [-0.35, 0.35, -1], radius: 5.2, radiusFigure: 5.0, radiusCompact: 5.8, minDist: 3, maxDist: 60,
     box: [[-2.2, 0, -3.3], [5.3, 9.6, 3.1]] },
   compactCallouts: [6, 8, 9, 10, 13, 16],
 
@@ -282,7 +282,7 @@ export default {
 
     // ================= regenerator shell (stays) =================
     const regen = new THREE.Group(); root.add(regen); regen.position.set(R, 0, 0);
-    const PHC = 0.35, HW = 0.85, CUT0 = PHC + HW, CUTL = Math.PI * 2 - 2 * HW;        // cutaway opening faces the default camera
+    const PHC = 3.48, HW = 0.85, CUT0 = PHC + HW, CUTL = Math.PI * 2 - 2 * HW;        // cutaway opening faces the default camera
     regen.add(part(lathe([[RL - 0.25, 0], [RL - 0.1, 0], [RL - 0.1, 7.4], [RL - 0.25, 7.4], [RL - 0.25, 0]]), DARK, { edges: 40 }));
     regen.add(part(lathe([[RL - 0.5, 0], [RL + 0.5, 0], [RL + 0.5, 0.4], [RL - 0.5, 0.4]]), DARK, { edges: 40 }));
     regen.add(part(lathe([[0.01, 6.5], [1.6, 6.6], [3.0, 7.0], [4.1, 7.8], [RL, 8.6]]), SHELL, { edges: 40 }));
@@ -370,7 +370,7 @@ export default {
     const rxFull = new THREE.Group(), rxCut = new THREE.Group(); rx.add(rxFull, rxCut);
     rxFull.add(part(lathe(rxPts).translate(RX[0], 0, RX[1]), SHELL, { edges: 40 }));
     rxCut.add(part(lathe(rxPts, 56, CUT0, CUTL).translate(RX[0], 0, RX[1]), SHELL, { edges: 40 }), part(lathe([[0.95, 22], [1.9, 24], [1.9, 36], [3.0, 38], [3.0, 51], [2.6, 52.5], [1.9, 53.4]], 56, CUT0, CUTL).translate(RX[0], 0, RX[1]), REFR, { edges: false }));
-    for (const y of [36.5, 51.6]) { const r0 = y < 40 ? 2.0 : 3.2, pr = platform(RX[0], RX[1], r0 + 0.3, r0 + 1.3, y, 3.95, 6.2); rx.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
+    for (const y of [36.5, 51.6]) { const r0 = y < 40 ? 2.0 : 3.2, pr = platform(RX[0], RX[1], r0 + 0.3, r0 + 1.3, y, 0.3, 2.8); rx.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
     // riser with wye, feed injectors and crossover into the reactor head
     // riser termination device at the top of the internal riser (shape illustrative)
     const rtd = [cylY(0.9, 45.2, 45.6, 24).translate(RIS[0], 0, RIS[1])];
@@ -417,10 +417,11 @@ export default {
     rx.add(part(mergeG([beam(V3(R + 6.6, 50, 0), V3(34.4, 50, 0), 1.8, true), new THREE.SphereGeometry(0.9, 16, 10).translate(34.4, 50, 0), beam(V3(34.4, 50, 0), V3(34.4, 60, 0), 1.8, true), new THREE.SphereGeometry(0.9, 16, 10).translate(34.4, 60, 0), beam(V3(34.4, 60, 0), V3(52, 60, 0), 1.8, true)]), PIPE, { edges: 30 }));
     rx.add(part(new THREE.CylinderGeometry(1.3, 1.3, 0.3, 24).rotateZ(Math.PI / 2).translate(R + 6.5, 50, 0), DARK, { edges: 30 }));
     // reactor vapour line to the main fractionator
-    const mcIn = V3(MC[0] + 2.55, 12, MC[1] + 1.55);
-    const vl = [V3(RX[0], 56.5, RX[1]), V3(RX[0], 62, RX[1]), V3(RX[0], 62, MC[1] + 3), V3(RX[0], 12, MC[1] + 3), mcIn];
+    const legP = V3(RX[0], 0, MC[1] + 3.6), toC = V3(MC[0] - legP.x, 0, MC[1] - legP.z).normalize();
+    const mcIn = V3(MC[0] - toC.x * 2.9, 12, MC[1] - toC.z * 2.9);
+    const vl = [V3(RX[0], 56.5, RX[1]), V3(RX[0], 62, RX[1]), V3(RX[0], 62, legP.z), V3(RX[0], 12, legP.z), mcIn];
     rx.add(part(mergeG([...vl.slice(0, -1).map((a, i) => beam(a, vl[i + 1], 1.6, true)), ...vl.slice(1, -1).map((p) => new THREE.SphereGeometry(0.8, 16, 10).translate(p.x, p.y, p.z))]), PIPE, { edges: 30 }));
-    rx.add(part(mergeG([20, 32, 44, 56].map((y) => beam(V3(RX[0], y, MC[1] + 3), V3(MC[0] + 2.4, y, MC[1] + 1.5), 0.3))), STRUC, { edges: false }));   // pipe guides off the column
+    rx.add(part(mergeG([20, 28, 36, 44, 52].map((y) => beam(V3(RX[0], y, legP.z), V3(MC[0] - toC.x * 3.0, y, MC[1] - toC.z * 3.0), 0.3))), STRUC, { edges: false }));   // pipe guides off the column
 
     // ================= steel structure (perimeter frame around reactor and stage 2) =================
     const st = new THREE.Group(); root.add(st);
@@ -435,7 +436,7 @@ export default {
     }
     for (let i = 0; i < 6; i++) {                                    // X-bracing on the two outer faces, below the top bay
       const y0 = i ? LV[i - 1] : 0, y1 = LV[i];
-      for (const [a, b] of [[33, 40.5], [40.5, 48]]) sg.push(beam(V3(a, y0, -20), V3(b, y1, -20), 0.3), beam(V3(b, y0, -20), V3(a, y1, -20), 0.3));
+      for (const [a, b] of [[33, 40.5], [40.5, 48]]) sg.push(beam(V3(a, y0, 6), V3(b, y1, 6), 0.3), beam(V3(b, y0, 6), V3(a, y1, 6), 0.3));   // braced on the far face so the reactor side stays open
       for (const [a, b] of [[-20, -7], [-7, 6]]) sg.push(beam(V3(48, y0, a), V3(48, y1, b), 0.3), beam(V3(48, y0, b), V3(48, y1, a), 0.3));
     }
     st.add(part(mergeG(sg), STRUC, { edges: 30 }), part(mergeG(gr), GRATE, { edges: false }), part(mergeG(rl), RAIL, { edges: false, outline: false }));
@@ -444,8 +445,8 @@ export default {
     const mc = new THREE.Group(); root.add(mc); mc.position.set(MC[0], 0, MC[1]);
     mc.add(part(lathe([[0.01, 5], [1.2, 5.2], [2.4, 5.7], [3.0, 6.6], [3.0, 58], [2.4, 59], [1.2, 59.6], [0.6, 59.8], [0.6, 61], [0.01, 61]]), COL, { edges: 40 }));
     mc.add(part(lathe([[2.9, 0], [3.05, 0], [3.05, 6.2], [2.9, 6.2], [2.9, 0]]), DARK, { edges: 40 }));
-    for (const y of [16, 24, 32, 40, 48, 56]) { const pr = platform(0, 0, 3.3, 4.6, y, 3.3, 5.6); mc.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
-    mc.add(part(ladder(3.6 * Math.cos(4.0), -3.6 * Math.sin(4.0), 1, 57, Math.cos(4.0), -Math.sin(4.0)), RAIL, { edges: false, outline: false }));
+    for (const y of [16, 24, 32, 40, 48, 56]) { const pr = platform(0, 0, 3.3, 4.6, y, 0.6, 3.2); mc.add(part(pr.plat, GRATE, { edges: 30 }), part(pr.rail, RAIL, { edges: false, outline: false })); }
+    mc.add(part(ladder(3.6 * Math.cos(2.4), -3.6 * Math.sin(2.4), 1, 57, Math.cos(2.4), -Math.sin(2.4)), RAIL, { edges: false, outline: false }));
     mc.add(part(mergeG([cylY(0.6, 61, 62.5, 16), new THREE.SphereGeometry(0.7, 14, 10).translate(0, 63, 0), beam(V3(0, 63, 0), V3(-5, 63, 0), 1.2, true), beam(V3(-5, 63, 0), V3(-5, 40, 0), 1.2, true)]), PIPE, { edges: 30 }));   // overhead line
     for (const [y, a] of [[20, 2.4], [34, 3.4], [48, 2.0]]) mc.add(part(mergeG([new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16).rotateZ(Math.PI / 2).translate(3.4, y, 0), new THREE.CylinderGeometry(0.7, 0.7, 0.16, 16).rotateZ(Math.PI / 2).translate(4.0, y, 0)]).rotateY(a), COL, { edges: 30 }));
 
@@ -502,7 +503,7 @@ export default {
       lineMat.opacity = on ? 0.18 : 0.85;
       sun.castShadow = on; ground.visible = on; site.visible = on;
       sun.intensity = on ? 2.6 : 2.2; hemi.intensity = on ? 1.1 : 1.5;
-      sun.position.set(on ? 8 : 4, on ? 16 : 8, on ? 9 : 6);
+      sun.position.set(on ? 8 : 4, on ? 16 : 8, on ? -9 : -6);
     }
 
     // ---------- pose ----------
