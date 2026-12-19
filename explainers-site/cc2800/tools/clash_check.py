@@ -2,14 +2,14 @@ import math
 D2R=math.pi/180
 def sm(a,b,x):
     t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
-R=26; FOOT=(1.4,3.6); BOOM=90; BETA=math.acos((R-FOOT[0])/(BOOM+1.6))/D2R
-SEAM=36; LIFT=20; STAND=20; DLS=18.5; HK=14.8
+R=26; FOOT=(1.4,3.6); BOOM=102; BETA=math.acos((R-FOOT[0])/(BOOM+1.6))/D2R
+SEAM=41; LIFT=20; STAND=20; DLS=18.5; HK=14.8
 def slew(p):
-    if p<56: return -45+45*sm(48,54,p)
+    if p<56: return -135+135*sm(48,56,p)
     if p<110: return 0
     if p<178: return -90*sm(110,148,p)
-    if p<250: return -90+180*sm(178,226,p)
-    return 90-90*sm(250,288,p)
+    if p<250: return -90+45*sm(178,226,p)
+    return -45+45*sm(250,288,p)
 def boomAng(p): return 4+(BETA-4)*sm(34,48,p)
 def oldY(p):
     if p<84: return SEAM
@@ -21,9 +21,10 @@ def newY(p):
     return SEAM+LIFT-LIFT*sm(288,314,p)
 def sp(deg,r=R): return (r*math.cos(deg*D2R), -r*math.sin(deg*D2R))
 cyl={ # name: (cx,cz,r,y0,y1)
- 'reg1':(26,0,6.7,0,36),'reg2':(40,0,6.8,0,56),'reactor':(39,-13,4.5,21,62),'riser':(39,-13,1.2,0,21),
- 'maincol':(46,-30,4.6,0,63.5),'standOld':(0,26,5.5,0,20),'standNew':(0,-26,5.5,0,20)}
-boxes={'structure':((32.7,-20.3),(48.3,7.9),0,58.3),'flue1':((32.6,-0.9),(52,0.9),49,61),'vapour':((38.2,-27.2),(44,-12),11,63),'lift':((30.4,-0.6),(40.6,0.6),9.9,11.1),'liftv':((39.4,-0.6),(40.6,0.6),9.9,28.3)}
+ 'reg1':(26,0,6.7,0,41),'reactor':(26,-15,5.3,0,79.3),'maincol':(44,-22,4.6,0,64),
+ 'standOld':(0,26,5.5,0,20),'standNew':(18.385,18.385,5.5,0,20)}
+boxes={'structure':((19.2,-22.3),(32.8,-8.2),0,73),'flueH':((32.6,-1.2),(37.7,1.2),51.8,54.2),'flueV':((35.3,-1.2),(37.7,1.2),4.8,54.2),'flueSup':((38.1,-2.1),(38.7,2.1),0,52),
+ 'vapourH':((25.2,-15.8),(44.8,-14.2),77.7,79.3),'vapourV':((43.2,-15.8),(44.8,-14.2),13,79.3),'spent':((25.5,-12.8),(27.2,-4.9),27.5,36.7),'regcat':((24.8,-14.6),(26,-3),2.5,12.8)}
 def head_parts(cx,cz,y):
     out=[(5.35,y,y+0.6),(3.9,y-DLS-0.6,y),(3.55,y+9.6,y+10.4),(1.35,y+5.6,y+7.6)]
     for i in range(10):
@@ -55,7 +56,9 @@ while p<=360:
                 rec(f'{name} head vs {k}',d_cyl_cyl(hc,c),p)
             for k,b in boxes.items(): rec(f'{name} head vs {k}',d_cyl_box(hc,b),p)
         # other head
-    do=math.hypot(o[0]-n[0],o[1]-n[1])-10.7; rec('old vs new head',do,p)
+    for (r1,a0,a1) in head_parts(o[0],o[1],oldY(p)):
+        for (r2,b0,b1) in head_parts(n[0],n[1],newY(p)):
+            rec('old vs new head', d_cyl_cyl((o[0],o[1],r1,a0,a1),(n[0],n[1],r2,b0,b1)), p)
     # boom: sample along axis
     b=boomAng(p)*D2R; s=slew(p)
     for i in range(0,101):
