@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flanged valves</title>
+<meta name="description" content="Gate, globe, butterfly, plug, ball and swing check valves, built part by part or compared side by side.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/player.css">
+<link rel="stylesheet" href="css/valves.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body data-model="valves" data-family="joints" data-mode="assemble">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="app">
+  <header class="bar">
+    <a class="home" href="index.html" aria-label="All models"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>All models</span></a>
+    <h1>Flanged valves</h1>
+    <div class="pair" role="group" aria-label="View">
+      <button type="button" data-mode="assemble">Build</button><button type="button" data-mode="compare">Compare</button>
+    </div>
+    <div class="tools">
+      <button id="viewBtn" class="btn" type="button" aria-expanded="false" aria-controls="layers">Show</button>
+      <div id="layers" role="group" aria-label="Show">
+        <button id="bodyTog" class="tog on" type="button" aria-pressed="true">See-through body</button>
+        <button id="labTog" class="tog on" type="button" aria-pressed="true">Labels</button>
+      </div>
+      <button id="reset" class="btn" type="button">Reset view</button>
+      <button id="aboutBtn" class="btn" type="button">About</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage"><div id="grab"></div><svg id="leaders" aria-hidden="true"></svg><div id="labels"></div></div>
+  <section class="side" id="side">
+    <div id="valveList" role="group" aria-label="Valve"></div>
+    <p id="count"></p><h2 id="name"></h2><p id="text"></p>
+    <div id="operate" hidden>
+      <label for="openRange">Opening <b id="openVal"></b></label>
+      <input id="openRange" type="range" min="0" max="100" value="0">
+      <div class="pair" role="group" aria-label="Flow direction"><button data-flow="fwd" type="button">Flow forward</button><button data-flow="rev" type="button">Reverse</button></div>
+      <p id="opRead"></p>
+    </div>
+    <dl id="facts"></dl>
+  </section>
+  <footer class="dock">
+    <div class="transport">
+      <button id="prev" type="button" aria-label="Back one step"><svg viewBox="0 0 24 24"><path d="M7 5v14M19 5l-9 7 9 7z"/></svg></button>
+      <button id="play" type="button"><svg class="pa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="pl" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+      <button id="next" type="button" aria-label="Forward one step"><svg viewBox="0 0 24 24"><path d="M17 5v14M5 5l9 7-9 7z"/></svg></button>
+    </div>
+    <div class="time"><div id="line" role="slider" tabindex="0" aria-label="Assembly progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="rail"><div class="done"></div><div id="ticks"></div></div><div class="head"></div></div></div>
+    <div id="speed" role="group" aria-label="Speed"><button type="button" data-s="0.25">¼×</button><button type="button" data-s="0.5">½×</button><button type="button" data-s="1">1×</button><button type="button" data-s="2">2×</button></div>
+  </footer>
+
+  <main class="compare">
+    <div class="cbar">
+      <div id="chips" role="group" aria-label="Valves to compare"></div>
+      <div class="travel"><label for="cmpOpen">Operator travel <b id="cmpVal"></b></label><input id="cmpOpen" type="range" min="0" max="100" value="60"></div>
+      <div class="pair" role="group" aria-label="Flow direction"><button data-flow="fwd" type="button">Flow forward</button><button data-flow="rev" type="button">Reverse</button></div>
+      <button id="cmpPlay" class="btn" type="button" aria-pressed="false">Open and shut</button>
+    </div>
+    <div id="grid"></div>
+    <p class="note">All valves are drawn to one scale. Operator travel means turns for multi-turn valves and degrees for quarter-turn valves. The swing check has no operator and follows the flow. Dots show the flow path, not the rate.</p>
+    <div class="tablewrap"><table id="cmpTable"></table></div>
+    <p class="note">Typical characteristics; a given design or service can differ. Face-to-face from ASME B16.10 (butterfly: illustrative).</p>
+  </main>
+
+  <dialog id="about"></dialog>
+</div>
+<noscript><p class="wait">This page needs JavaScript to draw the 3D model.</p></noscript>
+<script type="module" src="js/valves-page.js"></script>
+</body>
+</html>

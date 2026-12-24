@@ -1,0 +1,22 @@
+/* Ground colours are shop paints: petrol for exchangers, red oxide for flanges, cobalt for piping, daylight for lifts. */
+:root { --display: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; --body: "Barlow", "Segoe UI", system-ui, sans-serif; }
+[data-family] { --ground: #16464a; --glow: #3a7375; --ink: #f3f8f6; --soft: #bcd2d0; --line: rgba(255, 255, 255, .26); --mark: #ffb280; --press: rgba(255, 255, 255, .12); }
+[data-family="joints"] { --ground: #7a3122; --glow: #a8523c; --ink: #fff6f1; --soft: #f0c9ba; --mark: #ffd9a8; }
+[data-family="piping"] { --ground: #2b4379; --glow: #4d6bad; --ink: #f4f6ff; --soft: #c3cfee; --mark: #ffb1a1; }
+[data-family="lifts"] { --ground: #b9d0da; --glow: #e6eff2; --ink: #10262f; --soft: #35505c; --line: rgba(16, 38, 47, .3); --mark: #b3370a; --press: rgba(16, 38, 47, .1); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 17px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; border-radius: 4px; }
+.btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: none; font-weight: 500; font-size: 15px; white-space: nowrap; }
+.btn:hover { background: var(--press); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: none; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--mark), var(--mark)) 0/var(--fill, 0%) 100% no-repeat, var(--line); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--mark); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--ink); border: 0; }
+input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); border: 0; }

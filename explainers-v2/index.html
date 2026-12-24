@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process equipment 3D</title>
+<meta name="claude:search" content="Sixteen interactive 3D models of refinery and process plant equipment, each built step by step. Covers TEMA heat exchangers including a breech lock unit, flange gaskets, RTJ bolt-up, valves, hot tapping, a constant-load pipe support, and crane lifts of a reactor, coke drum and regenerator head. This is the redesigned version of the original site.">
+<meta name="description" content="Sixteen interactive 3D models of refinery and process plant equipment, each built step by step.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body data-family="exchangers">
+<header class="hero">
+  <div class="lead">
+    <h1>Process equipment in 3D</h1>
+    <p>Sixteen working models from the refinery and the lifting plan. Build each one step by step, turn it round, and look closely at any part.</p>
+    <nav aria-label="Sections"><a href="#exchangers">Heat exchangers</a><a href="#joints">Flanges and valves</a><a href="#piping">Work on live piping</a><a href="#lifts">Heavy lifts</a></nav>
+  </div>
+  <div class="view"><img id="still" src="img/deu.webp" alt="Half section of a breech lock heat exchanger, with its threaded lock ring, channel and U-tube bundle"><canvas id="gl" aria-hidden="true"></canvas></div>
+  <div class="ride">
+    <div class="what"><h2>Breech lock exchanger (HH type)</h2><p id="stage">U-tube bundle in a forged channel, closed by a threaded lock ring. Half section shows which bolts seat which gasket.</p></div>
+    <div class="drive" hidden><button id="play" type="button" aria-label="Pause"><svg class="pa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="pl" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button><input id="build" type="range" min="0" max="1000" value="0" aria-label="Build the exchanger"></div>
+    <a class="open" href="deu.html">Open this model</a>
+  </div>
+</header>
+<main>
+  <section class="band" id="exchangers" data-family="exchangers">
+    <div class="intro"><h2>Heat exchangers</h2><p>Shell-and-tube units by TEMA type, the air-fin cooler, and the joints and fins that make them work.</p></div>
+    <div class="models">
+      <a class="model" href="aes.html" id="m-aes"><span class="pic"><img src="img/aes.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Floating head exchanger</strong><em>TEMA AES, 14 steps</em><span>Bundle built from the bare tubesheet, pulled into the shell, then clamped by a split backing ring.</span></span></a>
+      <a class="model" href="aeu.html" id="m-aeu"><span class="pic"><img src="img/aeu.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>U-tube exchanger</strong><em>TEMA AEU, 11 steps</em><span>One tubesheet and free bends, so the tubes can grow without stressing the shell.</span></span></a>
+      <a class="model" href="akt.html" id="m-akt"><span class="pic"><img src="img/akt.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Kettle reboiler</strong><em>TEMA AKT, 13 steps</em><span>Pull-through floating head in a wide shell with vapour space and a weir, filled and brought to the boil.</span></span></a>
+      <a class="model" href="axl.html" id="m-axl"><span class="pic"><img src="img/axl.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Cross-flow exchanger</strong><em>TEMA AXL, 12 steps</em><span>Tubesheets welded to the shell, tubes expanded in place, then a shell-side hydrotest.</span></span></a>
+      <a class="model" href="airfin.html" id="m-airfin"><span class="pic"><img src="img/airfin.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Air-fin cooler</strong><em>API 661, 14 steps</em><span>A forced-draft bay built and run, with a cover-plate header at one end and a plug header at the other.</span></span></a>
+      <a class="model" href="fintubes.html" id="m-fintubes"><span class="pic"><img src="img/fintubes.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Finned tubes</strong><em>6 fin types, made and cut open</em><span>L, LL, KL, G, extruded and welded fins on a 25 × 2.5 mm tube, each cut open at the root.</span></span></a>
+      <a class="model" href="tubejoint.html" id="m-tubejoint"><span class="pic"><img src="img/tubejoint.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Tube-to-tubesheet joints</strong><em>3 joints, 9 steps</em><span>Expanded into grooves, expanded and seal welded, and strength welded, side by side in section.</span></span></a>
+    </div>
+  </section>
+  <section class="band" id="joints" data-family="joints">
+    <div class="intro"><h2>Flanges and valves</h2><p>What seals a flange, what a stud load does during bolt-up, and how six valves open and shut.</p></div>
+    <div class="models">
+      <a class="model" href="gaskets.html" id="m-gaskets"><span class="pic"><img src="img/gaskets.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Flange gaskets</strong><em>6 gaskets, NPS 8</em><span>Full face, ring, spiral wound, kammprofile, double-jacketed and RTJ, each built, bolted up and pressurised.</span></span></a>
+      <a class="model" href="rtj.html" id="m-rtj"><span class="pic"><img src="img/rtj.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>RTJ joint: torque or tension</strong><em>NPS 6 Class 900, load on every stud</em><span>The same joint made up by torque, then by hydraulic tensioning, with the scatter in stud load shown live.</span></span></a>
+      <a class="model" href="valves.html" id="m-valves"><span class="pic"><img src="img/valves.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Flanged valves</strong><em>6 valves, NPS 4 Class 150</em><span>Gate, globe, butterfly, plug, ball and swing check, built part by part or compared on one slider.</span></span></a>
+    </div>
+  </section>
+  <section class="band" id="piping" data-family="piping">
+    <div class="intro"><h2>Work on live piping</h2><p>Cutting into a line while it flows, and carrying a pipe while it grows.</p></div>
+    <div class="models">
+      <a class="model" href="hottap.html" id="m-hottap"><span class="pic"><img src="img/hottap.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Hot tap on a 24 inch line</strong><em>12 inch branch, 18 steps</em><span>Wall survey, split tee, tapping valve, pilot and shell cutter, and the coupon out, with the line flowing throughout.</span></span></a>
+      <a class="model" href="constant.html" id="m-constant"><span class="pic"><img src="img/constant.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>Constant-load support</strong><em>MSS SP-58, 25 to 400 °C</em><span>A hot-oil line heats up and lifts. The constant support holds its load while the variable spring does not.</span></span></a>
+    </div>
+  </section>
+  <section class="band" id="lifts" data-family="lifts">
+    <div class="intro"><h2>Heavy lifts</h2><p>Three crawler and ring cranes on refinery jobs, from crane build-up to set-down.</p></div>
+    <div class="models">
+      <a class="model" href="lr13000.html" id="m-lr13000"><span class="pic"><img src="img/lr13000.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>LR 13000 sets a reactor</strong><em>1,500 t lift, 15 steps</em><span>The Liebherr is built up and ballasted, then upends the reactor with a tailing crane and sets it on its bolts.</span></span></a>
+      <a class="model" href="ptc210ds.html" id="m-ptc210ds"><span class="pic"><img src="img/ptc210ds.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>PTC 210 DS swaps a coke drum</strong><em>Ring crane, 19 steps</em><span>Derrick off, old drum out and laid down, new drum upended and set on its skirt, derrick back on.</span></span></a>
+      <a class="model" href="cc2800.html" id="m-cc2800"><span class="pic"><img src="img/cc2800.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="words"><strong>CC2800 changes a regenerator head</strong><em>FCC unit, 16 steps</em><span>A Demag CC2800 lifts out the head with its eight cyclones and long diplegs, and lands the new one.</span></span></a>
+    </div>
+  </section>
+  <section class="about" id="about">
+    <div><h2>Sources</h2><p>Numbers come from the documents listed here. Values marked illustrative on a page were chosen to show the principle.</p>
+      <p>These models are for explanation only. Check any number against the current standard, the certified drawing and your own procedure before using it on a job.</p>
+      <p><a href="https://claude.ai/artifact/TaQtmzwWUvMjHtjfbhoUKr">Open the original site</a></p></div>
+    <dl><div><dt><a href="deu.html">Breech lock exchanger (HH type)</a></dt><dd>US 4,750,554; US 2009/0133862; Struthers Wells brochure; parts list from a SolidWorks model</dd></div><div><dt><a href="aes.html">Floating head exchanger</a></dt><dd>TEMA type designations; length shortened</dd></div><div><dt><a href="aeu.html">U-tube exchanger</a></dt><dd>TEMA type designations; proportions illustrative</dd></div><div><dt><a href="akt.html">Kettle reboiler</a></dt><dd>TEMA type designations; proportions illustrative</dd></div><div><dt><a href="axl.html">Cross-flow exchanger</a></dt><dd>TEMA type designations; proportions illustrative</dd></div><div><dt><a href="airfin.html">Air-fin cooler</a></dt><dd>API 661 header types and plug rules (secondary sources)</dd></div><div><dt><a href="fintubes.html">Finned tubes</a></dt><dd>API 661 fin groups; maker temperature and corrosion ratings</dd></div><div><dt><a href="tubejoint.html">Tube-to-tubesheet joints</a></dt><dd>TEMA groove size; ASME UW-20 weld types (secondary sources)</dd></div><div><dt><a href="gaskets.html">Flange gaskets</a></dt><dd>ASME B16.20, B16.21, B16.5; VIII-1 Table 2-5.1 m and y; Garlock filler limits</dd></div><div><dt><a href="rtj.html">RTJ joint: torque or tension</a></dt><dd>ASME B16.5 / B16.36 Class 900; R45 ring; PCC-1 pattern; m and y factors</dd></div><div><dt><a href="valves.html">Flanged valves</a></dt><dd>L&amp;T Valves catalogues; ASME B16.10 and B16.5</dd></div><div><dt><a href="hottap.html">Hot tap on a 24 inch line</a></dt><dd>T.D. Williamson 1200 RC data; API RP 2201 limits (secondary sources); public hot-tap procedures</dd></div><div><dt><a href="constant.html">Constant-load support</a></dt><dd>MSS SP-58 limits; manufacturer installation guidance</dd></div><div><dt><a href="lr13000.html">LR 13000 sets a reactor</a></dt><dd>Liebherr LR 13000 data; Mammoet LR 13000 load-chart datasheet; lift geometry illustrative</dd></div><div><dt><a href="ptc210ds.html">PTC 210 DS swaps a coke drum</a></dt><dd>Mammoet PTC 210 DS / PTC 200 DS data; Mammoet coke drum exchange cases; lift geometry illustrative</dd></div><div><dt><a href="cc2800.html">CC2800 changes a regenerator head</a></dt><dd>Mammoet CC 2800-1 and Barnhart CC 2800 load charts; Technip Energies FCC flysheet; layout per supplied sketch; plant and weights illustrative</dd></div></dl>
+  </section>
+</main>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

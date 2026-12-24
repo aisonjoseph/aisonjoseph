@@ -1,0 +1,47 @@
+/* The valve page: one canvas behind everything, drawn into the stage or into each comparison panel. */
+[data-model="valves"] #gl { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: -1; pointer-events: none; }
+#grab { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+#grab:active { cursor: grabbing; }
+.pair { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: none; }
+.pair button { min-height: 40px; padding: 0 14px; border: 0; background: none; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.pair button:hover { background: var(--press); }
+.pair button.on, #valveList button.on, #chips button.on { background: var(--ink); color: var(--ground); }
+#valveList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 22px; }
+#valveList button, #chips button { min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: none; font-size: 15px; font-weight: 500; white-space: nowrap; }
+#valveList button:hover:not(.on), #chips button:hover:not(.on) { background: var(--press); }
+#operate { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+#operate label, .travel label { display: flex; justify-content: space-between; font-size: 15px; font-weight: 500; }
+#opRead { margin-top: 10px; font-size: 15px; min-height: 3em; }
+[data-model="valves"] { --dock: 78px; }
+[data-model="valves"] #line { height: 44px; }
+[data-model="valves"] .dock { align-items: center; padding-bottom: 14px; }
+[data-model="valves"] #speed { padding: 0; }
+
+.compare { display: none; padding: 0 28px 48px; }
+[data-mode="compare"] { overflow: auto; }
+[data-mode="compare"] #app { display: block; height: auto; }
+[data-mode="compare"] :is(.stage, .side, .dock, #labTog, #reset) { display: none; }
+[data-mode="compare"] .compare { display: block; }
+.cbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 28px; margin: 0 -28px; background: var(--ground); }
+#chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.travel { flex: 1 1 220px; }
+.travel input { height: 32px; }
+#cmpPlay[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+#grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px 20px; padding-top: 16px; }
+#grid h2 { font-size: 26px; }
+#grid .how { color: var(--soft); font-size: 15px; }
+#grid .pview { height: clamp(240px, 40vh, 380px); cursor: grab; touch-action: pan-y !important; }
+#grid .pread { font-size: 15px; min-height: 3em; }
+.note { max-width: 72ch; margin: 20px 0; font-size: 15px; color: var(--soft); }
+.tablewrap { overflow-x: auto; }
+#cmpTable { border-collapse: collapse; font-size: 15px; line-height: 1.35; min-width: 100%; }
+#cmpTable :is(th, td) { text-align: left; vertical-align: top; font-weight: 400; padding: 10px 18px 10px 0; border-top: 1px solid var(--line); min-width: 140px; }
+#cmpTable thead :is(th, td) { border: 0; font: 600 19px/1.1 var(--display); }
+#cmpTable tbody th { color: var(--soft); }
+@media (max-width: 899px) {
+  .bar .pair button { min-height: 44px; padding: 0 10px; }
+  #valveList button, #chips button, .compare .pair button, #operate .pair button { min-height: 44px; }
+  .compare { padding: 0 16px 32px; }
+  .cbar { margin: 0 -16px; padding: 8px 16px; position: static; }
+}
+@media (max-width: 480px) { [data-model="valves"] .bar h1 { display: none; } [data-model="valves"] .tools { gap: 4px; } }
