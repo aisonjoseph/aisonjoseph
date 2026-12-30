@@ -3,7 +3,7 @@ export const FAMILIES = [
   { key: 'exchangers', name: 'Heat exchangers', ground: '#16464a', text: 'Shell-and-tube units by TEMA type, the air-fin cooler, and the joints and fins that make them work.' },
   { key: 'joints', name: 'Flanges and valves', ground: '#7a3122', text: 'What seals a flange, what a stud load does during bolt-up, and how six valves open and shut.' },
   { key: 'piping', name: 'Work on live piping', ground: '#2b4379', text: 'Cutting into a line while it flows, and carrying a pipe while it grows.' },
-  { key: 'lifts', name: 'Heavy lifts', ground: '#b9d0da', text: 'Three crawler and ring cranes on refinery jobs, from crane build-up to set-down.' },
+  { key: 'lifts', name: 'Heavy lifts', ground: '#b9d0da', text: 'Crawler and ring cranes on refinery and reformer jobs, from crane build-up to set-down.' },
 ];
 export const MODELS = [
   { id: 'deu', family: 'exchangers', name: 'Breech lock exchanger (HH type)', kind: 'TEMA DEU', steps: '20 steps', blurb: 'U-tube bundle in a forged channel, closed by a threaded lock ring. Half section shows which bolts seat which gasket.', src: 'US 4,750,554; US 2009/0133862; Struthers Wells brochure; parts list from a SolidWorks model' },
@@ -22,6 +22,7 @@ export const MODELS = [
   { id: 'lr13000', family: 'lifts', name: 'LR 13000 sets a reactor', kind: '1,500 t lift', steps: '15 steps', blurb: 'The Liebherr is built up and ballasted, then upends the reactor with a tailing crane and sets it on its bolts.', src: 'Liebherr LR 13000 data; Mammoet LR 13000 load-chart datasheet; lift geometry illustrative' },
   { id: 'ptc210ds', family: 'lifts', name: 'PTC 210 DS swaps a coke drum', kind: 'Ring crane', steps: '19 steps', blurb: 'Derrick off, old drum out and laid down, new drum upended and set on its skirt, derrick back on.', src: 'Mammoet PTC 210 DS / PTC 200 DS data; Mammoet coke drum exchange cases; lift geometry illustrative' },
   { id: 'cc2800', family: 'lifts', name: 'CC2800 changes a regenerator head', kind: 'FCC unit', steps: '16 steps', blurb: 'A Demag CC2800 lifts out the head with its eight cyclones and long diplegs, and lands the new one.', src: 'Mammoet CC 2800-1 and Barnhart CC 2800 load charts; Technip Energies FCC flysheet; layout per supplied sketch; plant and weights illustrative' },
+  { id: 'hter', family: 'lifts', name: 'LR 11350 changes an HTER tube bundle', kind: 'Topsoe HTER', steps: '19 steps', blurb: 'Head off, catalyst out, the old double-tube bundle pulled by its tubesheet and stood in a stand, then the new one lowered into the shell beside the ATR.', src: 'Topsoe white paper Integration of HTER in ammonia plants; Topsoe HTER first experiences (Sasol Secunda); Mammoet LR 11350 load chart; plant and weights illustrative' },
 ];
 export const familyOf = (id) => FAMILIES.find((f) => f.key === MODELS.find((m) => m.id === id)?.family) || FAMILIES[0];
 export const CLASSIC = 'https://claude.ai/artifact/TaQtmzwWUvMjHtjfbhoUKr';
